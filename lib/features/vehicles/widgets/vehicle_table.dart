@@ -274,7 +274,7 @@ class VehicleTable extends StatelessWidget {
                 ),
               ),
               ShadTooltip(
-                builder: (_) => const Text('View details (coming soon)'),
+                builder: (_) => const Text('View vehicle details'),
                 child: ShadButton.ghost(
                   size: ShadButtonSize.sm,
                   onPressed: () => onActionTap?.call(vehicle),

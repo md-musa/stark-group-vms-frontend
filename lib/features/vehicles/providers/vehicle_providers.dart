@@ -16,3 +16,11 @@ final vehicleListProvider = FutureProvider.autoDispose<PageResponse<Vehicle>>((
 
   return repository.getVehicles(params);
 });
+
+final vehicleDetailProvider = FutureProvider.autoDispose.family<Vehicle, int>((
+  ref,
+  id,
+) {
+  final repository = ref.watch(vehicleRepositoryProvider);
+  return repository.getVehicleById(id);
+});

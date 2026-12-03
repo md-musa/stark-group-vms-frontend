@@ -8,6 +8,7 @@ import 'package:frontend/features/drivers/screens/edit_driver_screen.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
 import 'package:frontend/features/vehicles/screens/add_vehicle_screen.dart';
 import 'package:frontend/features/vehicles/screens/edit_vehicle_screen.dart';
+import 'package:frontend/features/vehicles/screens/vehicle_detail_screen.dart';
 import 'package:frontend/features/vehicles/screens/vehicles_screen.dart';
 import 'package:frontend/features/settings/screens/settings_screen.dart';
 import 'package:frontend/shared/widgets/app_shell.dart';
@@ -34,12 +35,22 @@ final appRouter = GoRouter(
               builder: (context, state) => const AddVehicleScreen(),
             ),
             GoRoute(
-              path: ':id/edit',
-              name: 'edit-vehicle',
+              path: ':id',
+              name: 'vehicle-detail',
               builder: (context, state) {
-                final vehicle = state.extra as Vehicle?;
-                return EditVehicleScreen(vehicle: vehicle);
+                final id = int.tryParse(state.pathParameters['id'] ?? '');
+                return VehicleDetailScreen(vehicleId: id);
               },
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  name: 'edit-vehicle',
+                  builder: (context, state) {
+                    final vehicle = state.extra as Vehicle?;
+                    return EditVehicleScreen(vehicle: vehicle);
+                  },
+                ),
+              ],
             ),
           ],
         ),

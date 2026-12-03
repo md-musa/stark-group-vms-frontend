@@ -168,15 +168,8 @@ class _VehiclesScreenState extends ConsumerState<VehiclesScreen> {
     }
   }
 
-  void _handleActionPlaceholder(Vehicle vehicle) {
-    ShadToaster.of(context).show(
-      ShadToast(
-        title: Text(vehicle.vehicleNumber),
-        description: const Text(
-          'Vehicle action details will be enabled in the upcoming task.',
-        ),
-      ),
-    );
+  void _navigateToVehicleDetails(Vehicle vehicle) {
+    context.go('/vehicles/${vehicle.id}');
   }
 
   @override
@@ -241,7 +234,7 @@ class _VehiclesScreenState extends ConsumerState<VehiclesScreen> {
                         sortBy: params.sortBy,
                         sortDirection: params.direction,
                         onSort: _onSortChanged,
-                        onActionTap: _handleActionPlaceholder,
+                        onActionTap: _navigateToVehicleDetails,
                         onEditTap: _handleEditVehicle,
                         onDeleteTap: (v) => _handleDeleteVehicle(
                           v,

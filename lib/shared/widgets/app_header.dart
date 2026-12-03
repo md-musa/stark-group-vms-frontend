@@ -80,6 +80,7 @@ class AppHeader extends StatelessWidget {
       return 'Edit Vehicle';
     }
     if (location.startsWith('/vehicles/new')) return 'Add Vehicle';
+    if (location.startsWith('/vehicles/')) return 'Vehicle Details';
     if (location.startsWith('/vehicles')) return 'Vehicles';
     if (location.startsWith('/settings')) return 'Settings';
     return 'Fleetora';
