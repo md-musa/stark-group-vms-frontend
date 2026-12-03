@@ -1,0 +1,55 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:frontend/features/drivers/models/driver_status.dart';
+
+class DriverStatusBadge extends StatelessWidget {
+  final DriverStatus status;
+
+  const DriverStatusBadge({super.key, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg, border, dotColor) = switch (status) {
+      DriverStatus.active => (
+        const Color(0xFFF0FDF4),
+        const Color(0xFF166534),
+        const Color(0xFFBBF7D0),
+        const Color(0xFF22C55E),
+      ),
+      DriverStatus.inactive => (
+        const Color(0xFFF4F4F5),
+        const Color(0xFF52525B),
+        const Color(0xFFE4E4E7),
+        const Color(0xFF71717A),
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            status.label,
+            style: TextStyle(
+              color: fg,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

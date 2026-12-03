@@ -1,5 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:frontend/features/dashboard/screens/dashboard_screen.dart';
+import 'package:frontend/features/drivers/models/driver.dart';
+import 'package:frontend/features/drivers/screens/add_driver_screen.dart';
+import 'package:frontend/features/drivers/screens/driver_detail_screen.dart';
+import 'package:frontend/features/drivers/screens/drivers_screen.dart';
+import 'package:frontend/features/drivers/screens/edit_driver_screen.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
 import 'package:frontend/features/vehicles/screens/add_vehicle_screen.dart';
 import 'package:frontend/features/vehicles/screens/edit_vehicle_screen.dart';
@@ -35,6 +40,37 @@ final appRouter = GoRouter(
                 final vehicle = state.extra as Vehicle?;
                 return EditVehicleScreen(vehicle: vehicle);
               },
+            ),
+          ],
+        ),
+        GoRoute(
+          path: '/drivers',
+          name: 'drivers',
+          builder: (context, state) => const DriversScreen(),
+          routes: [
+            GoRoute(
+              path: 'new',
+              name: 'add-driver',
+              builder: (context, state) => const AddDriverScreen(),
+            ),
+            GoRoute(
+              path: ':id',
+              name: 'driver-detail',
+              builder: (context, state) {
+                final id = int.tryParse(state.pathParameters['id'] ?? '');
+                return DriverDetailScreen(driverId: id);
+              },
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  name: 'edit-driver',
+                  builder: (context, state) {
+                    final id = int.tryParse(state.pathParameters['id'] ?? '');
+                    final driver = state.extra as Driver?;
+                    return EditDriverScreen(driverId: id, driver: driver);
+                  },
+                ),
+              ],
             ),
           ],
         ),

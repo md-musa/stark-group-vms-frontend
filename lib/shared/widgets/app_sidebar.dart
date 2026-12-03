@@ -46,6 +46,13 @@ class AppSidebar extends StatelessWidget {
                   isActive: currentLocation.startsWith('/vehicles'),
                 ),
                 _NavItem(
+                  icon: LucideIcons.users,
+                  label: 'Drivers',
+                  path: '/drivers',
+                  collapsed: collapsed,
+                  isActive: currentLocation.startsWith('/drivers'),
+                ),
+                _NavItem(
                   icon: LucideIcons.settings,
                   label: 'Settings',
                   path: '/settings',
