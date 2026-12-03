@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:frontend/features/documents/providers/document_providers.dart';
 import 'package:frontend/features/documents/widgets/vehicle_documents_section.dart';
+import 'package:frontend/features/maintenance/providers/maintenance_providers.dart';
+import 'package:frontend/features/maintenance/widgets/vehicle_maintenance_section.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
 import 'package:frontend/features/vehicles/providers/vehicle_providers.dart';
 import 'package:frontend/features/vehicles/widgets/vehicle_status_badge.dart';
@@ -51,6 +53,11 @@ class VehicleDetailScreen extends ConsumerWidget {
                 _buildSummaryCards(context, vehicle, isDesktop),
                 const SizedBox(height: 20),
                 VehicleDocumentsSection(
+                  vehicleId: vehicle.id,
+                  vehicleNumber: vehicle.vehicleNumber,
+                ),
+                const SizedBox(height: 20),
+                VehicleMaintenanceSection(
                   vehicleId: vehicle.id,
                   vehicleNumber: vehicle.vehicleNumber,
                 ),
@@ -165,6 +172,7 @@ class VehicleDetailScreen extends ConsumerWidget {
           onPressed: () {
             ref.invalidate(vehicleDetailProvider(vehicle.id));
             ref.invalidate(vehicleDocumentsProvider(vehicle.id));
+            ref.invalidate(vehicleMaintenanceHistoryProvider(vehicle.id));
           },
           child: const Row(
             mainAxisSize: MainAxisSize.min,
