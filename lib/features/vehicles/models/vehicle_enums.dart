@@ -1,6 +1,5 @@
 enum VehicleStatus {
-  available('AVAILABLE', 'Available'),
-  inUse('IN_USE', 'In Use'),
+  active('ACTIVE', 'Active'),
   maintenance('MAINTENANCE', 'Maintenance'),
   inactive('INACTIVE', 'Inactive');
 
@@ -9,10 +8,12 @@ enum VehicleStatus {
 
   const VehicleStatus(this.value, this.label);
 
-  static VehicleStatus fromString(String value) {
+  static VehicleStatus fromString(String? value) {
+    if (value == null) return VehicleStatus.active;
+    final normalized = value.trim().toUpperCase();
     return VehicleStatus.values.firstWhere(
-      (e) => e.value == value,
-      orElse: () => VehicleStatus.available,
+      (e) => e.value == normalized,
+      orElse: () => VehicleStatus.active,
     );
   }
 }

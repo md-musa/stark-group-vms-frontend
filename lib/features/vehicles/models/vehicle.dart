@@ -1,3 +1,4 @@
+import 'package:frontend/features/vehicles/models/driver_summary.dart';
 import 'package:frontend/features/vehicles/models/vehicle_enums.dart';
 
 class Vehicle {
@@ -12,6 +13,7 @@ class Vehicle {
   final int? seatingCapacity;
   final String? driverName;
   final String? driverPhone;
+  final DriverSummary? driver;
   final VehicleStatus status;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -28,6 +30,7 @@ class Vehicle {
     this.seatingCapacity,
     this.driverName,
     this.driverPhone,
+    this.driver,
     required this.status,
     this.createdAt,
     this.updatedAt,
@@ -36,6 +39,7 @@ class Vehicle {
   String get brandModel => '$brand $model';
 
   factory Vehicle.fromJson(Map<String, dynamic> json) {
+    final rawDriver = json['driver'];
     return Vehicle(
       id: (json['id'] as num).toInt(),
       vehicleNumber: json['vehicleNumber'] as String? ?? '',
@@ -48,7 +52,10 @@ class Vehicle {
       seatingCapacity: (json['seatingCapacity'] as num?)?.toInt(),
       driverName: json['driverName'] as String?,
       driverPhone: json['driverPhone'] as String?,
-      status: VehicleStatus.fromString(json['status'] as String? ?? ''),
+      driver: rawDriver is Map<String, dynamic>
+          ? DriverSummary.fromJson(rawDriver)
+          : null,
+      status: VehicleStatus.fromString(json['status'] as String?),
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String)
           : null,
@@ -71,6 +78,7 @@ class Vehicle {
       if (seatingCapacity != null) 'seatingCapacity': seatingCapacity,
       if (driverName != null) 'driverName': driverName,
       if (driverPhone != null) 'driverPhone': driverPhone,
+      if (driver != null) 'driver': driver!.toJson(),
       'status': status.value,
       if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),

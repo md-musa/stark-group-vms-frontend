@@ -9,17 +9,11 @@ class VehicleStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border, dotColor) = switch (status) {
-      VehicleStatus.available => (
+      VehicleStatus.active => (
         const Color(0xFFF0FDF4),
         const Color(0xFF166534),
         const Color(0xFFBBF7D0),
         const Color(0xFF22C55E),
-      ),
-      VehicleStatus.inUse => (
-        const Color(0xFFEFF6FF),
-        const Color(0xFF1E40AF),
-        const Color(0xFFBFDBFE),
-        const Color(0xFF3B82F6),
       ),
       VehicleStatus.maintenance => (
         const Color(0xFFFFFBEB),
@@ -52,7 +46,7 @@ class VehicleStatusBadge extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            status.value,
+            status.label,
             style: TextStyle(
               color: fg,
               fontSize: 11,

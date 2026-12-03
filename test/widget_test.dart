@@ -5,13 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/core/network/api_exception.dart';
 import 'package:frontend/features/vehicles/models/create_vehicle_request.dart';
-import 'package:frontend/features/vehicles/models/page_response.dart';
 import 'package:frontend/features/vehicles/models/update_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
 import 'package:frontend/features/vehicles/models/vehicle_enums.dart';
 import 'package:frontend/features/vehicles/models/vehicle_query_params.dart';
 import 'package:frontend/features/vehicles/providers/vehicle_providers.dart';
 import 'package:frontend/features/vehicles/repositories/vehicle_repository.dart';
+import 'package:frontend/shared/models/page_response.dart';
 
 class MockVehicleRepository extends Fake implements VehicleRepository {
   CreateVehicleRequest? lastCreatedRequest;
@@ -56,7 +56,7 @@ class MockVehicleRepository extends Fake implements VehicleRepository {
       seatingCapacity: request.seatingCapacity,
       driverName: request.driverName,
       driverPhone: request.driverPhone,
-      status: VehicleStatus.available,
+      status: VehicleStatus.active,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
@@ -84,7 +84,7 @@ class MockVehicleRepository extends Fake implements VehicleRepository {
       seatingCapacity: request.seatingCapacity,
       driverName: request.driverName,
       driverPhone: request.driverPhone,
-      status: VehicleStatus.available,
+      status: VehicleStatus.active,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
@@ -118,7 +118,7 @@ Vehicle _sampleVehicle() => Vehicle(
   seatingCapacity: 5,
   driverName: 'Rafiqul Islam',
   driverPhone: '+880 1712-345678',
-  status: VehicleStatus.available,
+  status: VehicleStatus.active,
   createdAt: DateTime.now(),
   updatedAt: DateTime.now(),
 );

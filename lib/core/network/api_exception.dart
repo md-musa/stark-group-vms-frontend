@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 class ApiException implements Exception {
@@ -35,8 +37,8 @@ class ApiException implements Exception {
         );
       case DioExceptionType.badResponse:
         final response = e.response;
-        if (response != null && response.data is Map<String, dynamic>) {
-          final data = response.data as Map<String, dynamic>;
+        final data = _extractErrorMap(response?.data);
+        if (response != null && data != null) {
           final msg =
               data['message'] as String? ??
               'Request failed with status ${response.statusCode}';
@@ -70,6 +72,23 @@ class ApiException implements Exception {
           isNetworkError: true,
         );
     }
+  }
+
+  static Map<String, dynamic>? _extractErrorMap(dynamic rawData) {
+    if (rawData is Map<String, dynamic>) {
+      return rawData;
+    }
+    if (rawData is List<int>) {
+      try {
+        final decoded = jsonDecode(utf8.decode(rawData, allowMalformed: true));
+        if (decoded is Map<String, dynamic>) {
+          return decoded;
+        }
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
   }
 
   @override

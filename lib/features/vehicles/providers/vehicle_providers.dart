@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frontend/features/vehicles/models/page_response.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
 import 'package:frontend/features/vehicles/models/vehicle_query_params.dart';
 import 'package:frontend/features/vehicles/repositories/vehicle_repository.dart';
+import 'package:frontend/shared/models/page_response.dart';
 
 final vehicleQueryParamsProvider = StateProvider<VehicleQueryParams>((ref) {
   return const VehicleQueryParams();
