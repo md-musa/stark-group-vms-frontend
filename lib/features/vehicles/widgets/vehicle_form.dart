@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:frontend/core/network/api_exception.dart';
+import 'package:frontend/features/dashboard/providers/dashboard_providers.dart';
 import 'package:frontend/features/vehicles/models/create_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/update_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
@@ -223,6 +224,8 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
         );
 
         ref.invalidate(vehicleListProvider);
+        ref.invalidate(vehicleDetailProvider(result.id));
+        ref.invalidate(dashboardSummaryProvider);
 
         if (mounted) {
           ShadToaster.of(context).show(
@@ -262,6 +265,7 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
         result = await repository.createVehicle(request);
 
         ref.invalidate(vehicleListProvider);
+        ref.invalidate(dashboardSummaryProvider);
 
         if (mounted) {
           ShadToaster.of(context).show(

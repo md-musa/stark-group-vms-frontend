@@ -46,10 +46,11 @@ class VehicleDocument {
   }
 
   int? daysUntilExpiry({DateTime? now}) {
-    if (expiryDate == null) return null;
+    final targetDate = expiryDate;
+    if (targetDate == null) return null;
     final ref = now ?? DateTime.now();
     final today = DateTime(ref.year, ref.month, ref.day);
-    final expiry = DateTime(expiryDate.year, expiryDate.month, expiryDate.day);
+    final expiry = DateTime(targetDate.year, targetDate.month, targetDate.day);
     return expiry.difference(today).inDays;
   }
 

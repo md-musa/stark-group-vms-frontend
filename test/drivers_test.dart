@@ -163,8 +163,7 @@ class _MockDriverRepository extends Fake implements DriverRepository {
     lastDeletedId = id;
     if (shouldThrowDriverInUse) {
       throw const ApiException(
-        message:
-            'Cannot delete driver because the driver is currently assigned to a vehicle.',
+        message: 'Cannot delete driver because the driver is currently assigned to a vehicle.',
         statusCode: 409,
       );
     }
@@ -255,126 +254,129 @@ void main() {
   });
 
   group('DriverRepository', () {
-    test('supports list, getById, create, update, and delete endpoints',
-        () async {
-      final adapter = _RecordingAdapter((options) async {
-        if (options.method == 'GET' && options.path == '/api/drivers') {
+    test(
+      'supports list, getById, create, update, and delete endpoints',
+      () async {
+        final adapter = _RecordingAdapter((options) async {
+          if (options.method == 'GET' && options.path == '/api/drivers') {
+            return ResponseBody.fromString(
+              jsonEncode({
+                'content': [_driverJson()],
+                'page': 0,
+                'size': 10,
+                'totalElements': 1,
+                'totalPages': 1,
+                'first': true,
+                'last': true,
+                'hasNext': false,
+                'hasPrevious': false,
+              }),
+              200,
+              headers: {
+                Headers.contentTypeHeader: [Headers.jsonContentType],
+              },
+            );
+          }
+          if (options.method == 'DELETE' && options.path == '/api/drivers/1') {
+            return ResponseBody.fromString('', 204);
+          }
           return ResponseBody.fromString(
-            jsonEncode({
-              'content': [_driverJson()],
-              'page': 0,
-              'size': 10,
-              'totalElements': 1,
-              'totalPages': 1,
-              'first': true,
-              'last': true,
-              'hasNext': false,
-              'hasPrevious': false,
-            }),
-            200,
+            jsonEncode(_driverJson()),
+            options.method == 'POST' ? 201 : 200,
             headers: {
               Headers.contentTypeHeader: [Headers.jsonContentType],
             },
           );
-        }
-        if (options.method == 'DELETE' && options.path == '/api/drivers/1') {
-          return ResponseBody.fromString('', 204);
-        }
-        return ResponseBody.fromString(
-          jsonEncode(_driverJson()),
-          options.method == 'POST' ? 201 : 200,
-          headers: {
-            Headers.contentTypeHeader: [Headers.jsonContentType],
-          },
+        });
+
+        final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
+        dio.httpClientAdapter = adapter;
+        final repo = DriverRepository(ApiClient(dio));
+
+        final page = await repo.getDrivers(
+          const DriverQueryParams(
+            search: 'Rafiq',
+            status: DriverStatus.active,
+            sortBy: 'name',
+            direction: 'ASC',
+          ),
         );
-      });
+        expect(page.content, hasLength(1));
+        expect(adapter.lastOptions?.queryParameters['search'], 'Rafiq');
+        expect(adapter.lastOptions?.queryParameters['status'], 'ACTIVE');
+        expect(adapter.lastOptions?.queryParameters['sortBy'], 'name');
+        expect(adapter.lastOptions?.queryParameters['direction'], 'ASC');
 
-      final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
-      dio.httpClientAdapter = adapter;
-      final repo = DriverRepository(ApiClient(dio));
+        final byId = await repo.getDriverById(1);
+        expect(byId.id, 1);
 
-      final page = await repo.getDrivers(
-        const DriverQueryParams(
-          search: 'Rafiq',
-          status: DriverStatus.active,
-          sortBy: 'name',
-          direction: 'ASC',
-        ),
-      );
-      expect(page.content, hasLength(1));
-      expect(adapter.lastOptions?.queryParameters['search'], 'Rafiq');
-      expect(adapter.lastOptions?.queryParameters['status'], 'ACTIVE');
-      expect(adapter.lastOptions?.queryParameters['sortBy'], 'name');
-      expect(adapter.lastOptions?.queryParameters['direction'], 'ASC');
-
-      final byId = await repo.getDriverById(1);
-      expect(byId.id, 1);
-
-      await repo.createDriver(
-        const CreateDriverRequest(
-          name: 'Rafiqul Islam',
-          phone: '+880 1712-345678',
-          licenseNumber: 'DL-2024-98123',
-        ),
-      );
-      expect(adapter.lastOptions?.method, 'POST');
-      expect(adapter.lastOptions?.path, '/api/drivers');
-
-      await repo.updateDriver(
-        1,
-        const UpdateDriverRequest(
-          name: 'Rafiqul Islam',
-          phone: '+880 1712-345678',
-          licenseNumber: 'DL-2024-98123',
-          status: DriverStatus.inactive,
-        ),
-      );
-      expect(adapter.lastOptions?.method, 'PUT');
-      expect(adapter.lastOptions?.path, '/api/drivers/1');
-      expect(
-        jsonDecode(utf8.decode(adapter.lastBodyBytes!))['status'],
-        'INACTIVE',
-      );
-
-      await repo.deleteDriver(1);
-      expect(adapter.lastOptions?.method, 'DELETE');
-      expect(adapter.lastOptions?.path, '/api/drivers/1');
-    });
-
-    test('surfaces 409 Conflict ApiException when deleting assigned driver',
-        () async {
-      final adapter = _RecordingAdapter((options) async {
-        return ResponseBody.fromString(
-          jsonEncode({
-            'status': 409,
-            'error': 'Conflict',
-            'message':
-                'Cannot delete driver because the driver is currently assigned to a vehicle.',
-          }),
-          409,
-          headers: {
-            Headers.contentTypeHeader: [Headers.jsonContentType],
-          },
+        await repo.createDriver(
+          const CreateDriverRequest(
+            name: 'Rafiqul Islam',
+            phone: '+880 1712-345678',
+            licenseNumber: 'DL-2024-98123',
+          ),
         );
-      });
+        expect(adapter.lastOptions?.method, 'POST');
+        expect(adapter.lastOptions?.path, '/api/drivers');
 
-      final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
-      dio.httpClientAdapter = adapter;
-      final repo = DriverRepository(ApiClient(dio));
+        await repo.updateDriver(
+          1,
+          const UpdateDriverRequest(
+            name: 'Rafiqul Islam',
+            phone: '+880 1712-345678',
+            licenseNumber: 'DL-2024-98123',
+            status: DriverStatus.inactive,
+          ),
+        );
+        expect(adapter.lastOptions?.method, 'PUT');
+        expect(adapter.lastOptions?.path, '/api/drivers/1');
+        expect(
+          jsonDecode(utf8.decode(adapter.lastBodyBytes!))['status'],
+          'INACTIVE',
+        );
 
-      expect(
-        () => repo.deleteDriver(1),
-        throwsA(
-          isA<ApiException>()
-              .having((e) => e.statusCode, 'statusCode', 409)
-              .having(
-                (e) => e.message,
-                'message',
-                'Cannot delete driver because the driver is currently assigned to a vehicle.',
-              ),
-        ),
-      );
-    });
+        await repo.deleteDriver(1);
+        expect(adapter.lastOptions?.method, 'DELETE');
+        expect(adapter.lastOptions?.path, '/api/drivers/1');
+      },
+    );
+
+    test(
+      'surfaces 409 Conflict ApiException when deleting assigned driver',
+      () async {
+        final adapter = _RecordingAdapter((options) async {
+          return ResponseBody.fromString(
+            jsonEncode({
+              'status': 409,
+              'error': 'Conflict',
+              'message': 'Cannot delete driver because the driver is currently assigned to a vehicle.',
+            }),
+            409,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        });
+
+        final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
+        dio.httpClientAdapter = adapter;
+        final repo = DriverRepository(ApiClient(dio));
+
+        expect(
+          () => repo.deleteDriver(1),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.statusCode, 'statusCode', 409)
+                .having(
+                  (e) => e.message,
+                  'message',
+                  'Cannot delete driver because the driver is currently assigned to a vehicle.',
+                ),
+          ),
+        );
+      },
+    );
   });
 
   group('Drivers UI & Navigation', () {
@@ -407,6 +409,7 @@ void main() {
         expect(find.text('Rafiqul Islam'), findsOneWidget);
         expect(find.text('DL-2024-98123'), findsOneWidget);
 
+        await tester.ensureVisible(find.byIcon(LucideIcons.eye).first);
         await tester.tap(find.byIcon(LucideIcons.eye).first);
         await tester.pumpAndSettle();
 
@@ -483,44 +486,44 @@ void main() {
       },
     );
 
-    testWidgets(
-      'Edit Driver dialog updates driver including status',
-      (tester) async {
-        tester.view.physicalSize = const Size(1440, 1200);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets('Edit Driver dialog updates driver including status', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-        final mockDrivers = _MockDriverRepository()
-          ..seedDrivers = [_sampleDriver()];
+      final mockDrivers = _MockDriverRepository()
+        ..seedDrivers = [_sampleDriver()];
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              vehicleRepositoryProvider.overrideWithValue(
-                _StubVehicleRepository(),
-              ),
-              driverRepositoryProvider.overrideWithValue(mockDrivers),
-            ],
-            child: const StarkGroupVmsApp(),
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            vehicleRepositoryProvider.overrideWithValue(
+              _StubVehicleRepository(),
+            ),
+            driverRepositoryProvider.overrideWithValue(mockDrivers),
+          ],
+          child: const StarkGroupVmsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Drivers'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Drivers'));
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.byIcon(LucideIcons.pencil).first);
-        await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byIcon(LucideIcons.pencil).first);
+      await tester.tap(find.byIcon(LucideIcons.pencil).first);
+      await tester.pumpAndSettle();
 
-        expect(find.text('Edit Driver (Rafiqul Islam)'), findsOneWidget);
-        await tester.ensureVisible(find.text('Save Changes'));
-        await tester.tap(find.text('Save Changes'));
-        await tester.pumpAndSettle();
+      expect(find.text('Edit Driver (Rafiqul Islam)'), findsOneWidget);
+      await tester.ensureVisible(find.text('Save Changes'));
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
 
-        expect(mockDrivers.lastUpdatedId, 1);
-        expect(mockDrivers.lastUpdatedRequest, isNotNull);
-      },
-    );
+      expect(mockDrivers.lastUpdatedId, 1);
+      expect(mockDrivers.lastUpdatedRequest, isNotNull);
+    });
 
     testWidgets(
       'Delete Driver shows 409 conflict message when driver is assigned, then deletes when unassigned',

@@ -23,7 +23,8 @@ class _RecordingAdapter implements HttpClientAdapter {
   final Future<ResponseBody> Function(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
-  ) handler;
+  )
+  handler;
 
   RequestOptions? lastOptions;
   List<int>? lastBodyBytes;
@@ -99,7 +100,10 @@ void main() {
     test('parses backend enum values and handles unknown/null safely', () {
       expect(VehicleStatus.fromString('ACTIVE'), VehicleStatus.active);
       expect(VehicleStatus.fromString('active'), VehicleStatus.active);
-      expect(VehicleStatus.fromString('MAINTENANCE'), VehicleStatus.maintenance);
+      expect(
+        VehicleStatus.fromString('MAINTENANCE'),
+        VehicleStatus.maintenance,
+      );
       expect(VehicleStatus.fromString('INACTIVE'), VehicleStatus.inactive);
       expect(VehicleStatus.fromString('UNKNOWN'), VehicleStatus.active);
       expect(VehicleStatus.fromString(null), VehicleStatus.active);
@@ -157,20 +161,17 @@ void main() {
 
   group('PageResponse<T>', () {
     test('parses generic page payloads', () {
-      final page = PageResponse<Vehicle>.fromJson(
-        {
-          'content': [_vehicleJson()],
-          'page': 1,
-          'size': 5,
-          'totalElements': 6,
-          'totalPages': 2,
-          'first': false,
-          'last': true,
-          'hasNext': false,
-          'hasPrevious': true,
-        },
-        Vehicle.fromJson,
-      );
+      final page = PageResponse<Vehicle>.fromJson({
+        'content': [_vehicleJson()],
+        'page': 1,
+        'size': 5,
+        'totalElements': 6,
+        'totalPages': 2,
+        'first': false,
+        'last': true,
+        'hasNext': false,
+        'hasPrevious': true,
+      }, Vehicle.fromJson);
 
       expect(page.content, hasLength(1));
       expect(page.page, 1);
@@ -204,10 +205,9 @@ void main() {
 
       expect(adapter.lastOptions?.method, 'PATCH');
       expect(adapter.lastOptions?.path, '/api/vehicles/7/status');
-      expect(
-        jsonDecode(utf8.decode(adapter.lastBodyBytes!)),
-        {'status': 'MAINTENANCE'},
-      );
+      expect(jsonDecode(utf8.decode(adapter.lastBodyBytes!)), {
+        'status': 'MAINTENANCE',
+      });
       expect(updated.status, VehicleStatus.maintenance);
     });
 
@@ -276,10 +276,7 @@ void main() {
 
         final formData = FormData.fromMap({
           'documentType': 'REGISTRATION',
-          'file': MultipartFile.fromBytes(
-            [1, 2, 3, 4],
-            filename: 'reg.pdf',
-          ),
+          'file': MultipartFile.fromBytes([1, 2, 3, 4], filename: 'reg.pdf'),
         });
 
         final response = await client.postMultipart<Map<String, dynamic>>(
@@ -297,29 +294,31 @@ void main() {
       },
     );
 
-    test('getBytes configures ResponseType.bytes and returns raw bytes',
-        () async {
-      final pdfBytes = [0x25, 0x50, 0x44, 0x46];
-      final adapter = _RecordingAdapter((options, _) async {
-        return ResponseBody.fromBytes(
-          pdfBytes,
-          200,
-          headers: {
-            Headers.contentTypeHeader: ['application/pdf'],
-          },
+    test(
+      'getBytes configures ResponseType.bytes and returns raw bytes',
+      () async {
+        final pdfBytes = [0x25, 0x50, 0x44, 0x46];
+        final adapter = _RecordingAdapter((options, _) async {
+          return ResponseBody.fromBytes(
+            pdfBytes,
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/pdf'],
+            },
+          );
+        });
+
+        final client = ApiClient(_buildTestDio(adapter));
+        final response = await client.getBytes(
+          AppConfig.documentDownloadEndpoint(15),
         );
-      });
 
-      final client = ApiClient(_buildTestDio(adapter));
-      final response = await client.getBytes(
-        AppConfig.documentDownloadEndpoint(15),
-      );
-
-      expect(adapter.lastOptions?.method, 'GET');
-      expect(adapter.lastOptions?.path, '/api/documents/15/download');
-      expect(adapter.lastOptions?.responseType, ResponseType.bytes);
-      expect(response.data, pdfBytes);
-    });
+        expect(adapter.lastOptions?.method, 'GET');
+        expect(adapter.lastOptions?.path, '/api/documents/15/download');
+        expect(adapter.lastOptions?.responseType, ResponseType.bytes);
+        expect(response.data, pdfBytes);
+      },
+    );
 
     test('maps Dio badResponse errors to ApiException consistently', () async {
       final adapter = _RecordingAdapter((options, _) async {
@@ -357,8 +356,9 @@ void main() {
   });
 
   group('Shared UI widgets & VehicleStatusBadge', () {
-    testWidgets('VehicleStatusBadge renders user-friendly labels',
-        (tester) async {
+    testWidgets('VehicleStatusBadge renders user-friendly labels', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrapWithShadApp(
           const Column(
@@ -378,8 +378,9 @@ void main() {
       expect(find.text('ACTIVE'), findsNothing);
     });
 
-    testWidgets('AppPaginationBar displays item label and triggers callbacks',
-        (tester) async {
+    testWidgets('AppPaginationBar displays item label and triggers callbacks', (
+      tester,
+    ) async {
       int? lastPage;
       await tester.pumpWidget(
         _wrapWithShadApp(
@@ -407,8 +408,9 @@ void main() {
       expect(lastPage, 1);
     });
 
-    testWidgets('AppStateViews render loading, empty, no-results, and error',
-        (tester) async {
+    testWidgets('AppStateViews render loading, empty, no-results, and error', (
+      tester,
+    ) async {
       var retried = false;
       var resetCalled = false;
       var actionCalled = false;
@@ -436,17 +438,20 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(find.text('Loading drivers...'), findsOneWidget);
       expect(find.text('No drivers yet'), findsOneWidget);
       expect(find.text('No results found'), findsOneWidget);
       expect(find.text('Server unreachable'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Add Driver'));
       await tester.tap(find.text('Add Driver'));
+      await tester.ensureVisible(find.text('Reset Filters'));
       await tester.tap(find.text('Reset Filters'));
+      await tester.ensureVisible(find.text('Retry'));
       await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(actionCalled, isTrue);
       expect(resetCalled, isTrue);

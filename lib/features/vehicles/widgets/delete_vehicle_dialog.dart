@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:frontend/core/network/api_exception.dart';
+import 'package:frontend/features/dashboard/providers/dashboard_providers.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
 import 'package:frontend/features/vehicles/repositories/vehicle_repository.dart';
 
@@ -31,6 +32,10 @@ class _DeleteVehicleDialogState extends ConsumerState<DeleteVehicleDialog> {
     try {
       final repository = ref.read(vehicleRepositoryProvider);
       await repository.deleteVehicle(widget.vehicle.id);
+
+      ref.invalidate(dashboardSummaryProvider);
+      ref.invalidate(documentExpirySummaryProvider);
+      ref.invalidate(maintenanceSummaryProvider);
 
       if (mounted) {
         Navigator.of(context).pop(true);

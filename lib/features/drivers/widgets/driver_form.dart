@@ -9,6 +9,7 @@ import 'package:frontend/features/drivers/models/driver_status.dart';
 import 'package:frontend/features/drivers/models/update_driver_request.dart';
 import 'package:frontend/features/drivers/providers/driver_providers.dart';
 import 'package:frontend/features/drivers/repositories/driver_repository.dart';
+import 'package:frontend/features/vehicles/providers/vehicle_providers.dart';
 
 class DriverForm extends ConsumerStatefulWidget {
   final Driver? initialDriver;
@@ -222,6 +223,7 @@ class _DriverFormState extends ConsumerState<DriverForm> {
 
         ref.invalidate(driverListProvider);
         ref.invalidate(driverDetailProvider(result.id));
+        ref.invalidate(vehicleListProvider);
         ref.invalidate(dashboardSummaryProvider);
 
         if (mounted) {

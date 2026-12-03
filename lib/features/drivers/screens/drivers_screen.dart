@@ -192,8 +192,7 @@ class _DriversScreenState extends ConsumerState<DriversScreen> {
                 error: (error, _) => AppErrorState(
                   title: 'Failed to load drivers',
                   message: error.toString(),
-                  defaultMessage:
-                      'An unexpected error occurred while fetching driver data.',
+                  defaultMessage: 'An unexpected error occurred while fetching driver data.',
                   onRetry: () => ref.invalidate(driverListProvider),
                 ),
                 data: (pageResponse) {
@@ -201,16 +200,14 @@ class _DriversScreenState extends ConsumerState<DriversScreen> {
                     if (params.hasActiveFilters) {
                       return AppNoResultsState(
                         title: 'No drivers found',
-                        description:
-                            'No drivers match your current search query or filter criteria.',
+                        description: 'No drivers match your current search query or filter criteria.',
                         onReset: _onResetAll,
                       );
                     }
                     return AppEmptyState(
                       icon: LucideIcons.users,
                       title: 'No drivers registered',
-                      description:
-                          'Get started by adding your first driver to the Fleetora system.',
+                      description: 'Get started by adding your first driver to the Fleetora system.',
                       actionLabel: 'Add Driver',
                       onAction: _navigateToAddDriver,
                     );
@@ -226,10 +223,8 @@ class _DriversScreenState extends ConsumerState<DriversScreen> {
                         onSort: _onSortChanged,
                         onViewTap: _navigateToDriverDetail,
                         onEditTap: _handleEditDriver,
-                        onDeleteTap: (d) => _handleDeleteDriver(
-                          d,
-                          pageResponse.content.length,
-                        ),
+                        onDeleteTap: (d) =>
+                            _handleDeleteDriver(d, pageResponse.content.length),
                       ),
                       AppPaginationBar(
                         currentPage: pageResponse.page,
@@ -308,7 +303,12 @@ class _DriversScreenState extends ConsumerState<DriversScreen> {
     if (isDesktop) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [titleBlock, actionBlock],
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: titleBlock),
+          const SizedBox(width: 16),
+          actionBlock,
+        ],
       );
     }
 

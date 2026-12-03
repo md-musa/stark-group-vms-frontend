@@ -66,10 +66,8 @@ class AppPaginationBar extends StatelessWidget {
                 },
                 options: pageSizeOptions
                     .map(
-                      (size) => ShadOption<int>(
-                        value: size,
-                        child: Text('$size'),
-                      ),
+                      (size) =>
+                          ShadOption<int>(value: size, child: Text('$size')),
                     )
                     .toList(),
               ),
@@ -129,7 +127,7 @@ class AppPaginationBar extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < 640) {
+          if (constraints.maxWidth < 920) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

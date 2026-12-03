@@ -13,8 +13,10 @@ import 'package:frontend/features/vehicles/screens/vehicles_screen.dart';
 import 'package:frontend/features/settings/screens/settings_screen.dart';
 import 'package:frontend/shared/widgets/app_shell.dart';
 
-final appRouter = GoRouter(
-  initialLocation: '/vehicles',
+final appRouter = createAppRouter();
+
+GoRouter createAppRouter({String initialLocation = '/vehicles'}) => GoRouter(
+  initialLocation: initialLocation,
   routes: [
     ShellRoute(
       builder: (context, state, child) => AppShell(child: child),
@@ -46,8 +48,9 @@ final appRouter = GoRouter(
                   path: 'edit',
                   name: 'edit-vehicle',
                   builder: (context, state) {
+                    final id = int.tryParse(state.pathParameters['id'] ?? '');
                     final vehicle = state.extra as Vehicle?;
-                    return EditVehicleScreen(vehicle: vehicle);
+                    return EditVehicleScreen(vehicleId: id, vehicle: vehicle);
                   },
                 ),
               ],

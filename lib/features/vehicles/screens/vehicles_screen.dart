@@ -317,7 +317,12 @@ class _VehiclesScreenState extends ConsumerState<VehiclesScreen> {
     if (isDesktop) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [titleBlock, actionBlock],
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: titleBlock),
+          const SizedBox(width: 16),
+          actionBlock,
+        ],
       );
     }
 
