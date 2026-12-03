@@ -32,6 +32,13 @@ class AppSidebar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               children: [
                 _NavItem(
+                  icon: LucideIcons.layoutDashboard,
+                  label: 'Dashboard',
+                  path: '/dashboard',
+                  collapsed: collapsed,
+                  isActive: currentLocation.startsWith('/dashboard'),
+                ),
+                _NavItem(
                   icon: LucideIcons.car,
                   label: 'Vehicles',
                   path: '/vehicles',

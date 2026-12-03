@@ -69,6 +69,7 @@ class AppHeader extends StatelessWidget {
   }
 
   String _pageTitleFromLocation(String location) {
+    if (location.startsWith('/dashboard')) return 'Dashboard';
     if (location.contains('/vehicles/') && location.endsWith('/edit')) {
       return 'Edit Vehicle';
     }

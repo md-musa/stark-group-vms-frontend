@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:frontend/features/dashboard/screens/dashboard_screen.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
 import 'package:frontend/features/vehicles/screens/add_vehicle_screen.dart';
 import 'package:frontend/features/vehicles/screens/edit_vehicle_screen.dart';
@@ -12,6 +13,11 @@ final appRouter = GoRouter(
     ShellRoute(
       builder: (context, state, child) => AppShell(child: child),
       routes: [
+        GoRoute(
+          path: '/dashboard',
+          name: 'dashboard',
+          builder: (context, state) => const DashboardScreen(),
+        ),
         GoRoute(
           path: '/vehicles',
           name: 'vehicles',
