@@ -90,10 +90,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final colorScheme = ShadTheme.of(context).colorScheme;
     final authState = ref.watch(authProvider);
     final demoConfig = ref.watch(demoCredentialsConfigProvider);
-    final showDemoSection =
-        demoConfig.enabled &&
-        demoConfig.email.isNotEmpty &&
-        demoConfig.password.isNotEmpty;
+    final showDemoSection = demoConfig.enabled;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
@@ -366,14 +363,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 decoration: BoxDecoration(
                                   color: colorScheme.secondary,
                                   borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  'DEV ONLY',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: colorScheme.mutedForeground,
-                                  ),
                                 ),
                               ),
                             ],

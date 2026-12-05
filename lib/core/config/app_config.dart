@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 class AppConfig {
   AppConfig._();
 
@@ -8,22 +6,16 @@ class AppConfig {
     defaultValue: 'http://localhost:8080',
   );
 
-  static const String appEnv = String.fromEnvironment(
-    'APP_ENV',
-    defaultValue: '',
-  );
-
-  static const bool isDemoCredentialsEnabled =
-      kDebugMode && appEnv != 'prod' && appEnv != 'production';
+  static const bool isDemoCredentialsEnabled = true;
 
   static const String demoAdminEmail = String.fromEnvironment(
     'DEMO_ADMIN_EMAIL',
-    defaultValue: kDebugMode ? 'admin@fleetora.local' : '',
+    defaultValue: 'musa.admin@gmail.com',
   );
 
   static const String demoAdminPassword = String.fromEnvironment(
     'DEMO_ADMIN_PASSWORD',
-    defaultValue: kDebugMode ? 'Fleetora@123' : '',
+    defaultValue: 'Use-A-New-Unique-Password-Here7!',
   );
 
   static const String authLoginEndpoint = '/api/auth/login';

@@ -482,7 +482,7 @@ void main() {
         },
       );
 
-      testWidgets('production mode hides demo credentials completely', (
+      testWidgets('demo credentials are always shown and fill the form', (
         tester,
       ) async {
         tester.view.physicalSize = const Size(1280, 900);
@@ -499,9 +499,9 @@ void main() {
               authRepositoryProvider.overrideWithValue(fakeRepo),
               demoCredentialsConfigProvider.overrideWithValue(
                 const DemoCredentialsConfig(
-                  enabled: false,
-                  email: '',
-                  password: '',
+                  enabled: true,
+                  email: 'musa.admin@gmail.com',
+                  password: 'Use-A-New-Unique-Password-Here7!',
                 ),
               ),
             ],
@@ -513,10 +513,28 @@ void main() {
         expect(find.text('Sign in to your account'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('demo-credentials-section')),
-          findsNothing,
+          findsOneWidget,
         );
-        expect(find.text('Use Demo Credentials'), findsNothing);
-        expect(find.textContaining('Fleetora@123'), findsNothing);
+        expect(find.text('Email: musa.admin@gmail.com'), findsOneWidget);
+        expect(
+          find.text('Password: Use-A-New-Unique-Password-Here7!'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('use-demo-credentials-button')),
+        );
+        expect(
+          tester.widget<ShadInput>(
+            find.byKey(const ValueKey('login-email-input')),
+          ).controller!.text,
+          'musa.admin@gmail.com',
+        );
+        expect(
+          tester.widget<ShadInput>(
+            find.byKey(const ValueKey('login-password-input')),
+          ).controller!.text,
+          'Use-A-New-Unique-Password-Here7!',
+        );
       });
 
       testWidgets(
