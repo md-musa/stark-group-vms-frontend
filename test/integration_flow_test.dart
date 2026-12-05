@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/network/api_exception.dart';
 import 'package:frontend/core/router/app_router.dart';
+import 'package:frontend/features/auth/models/auth_role.dart';
+import 'package:frontend/features/auth/models/auth_user.dart';
+import 'package:frontend/features/auth/providers/auth_providers.dart';
 import 'package:frontend/features/dashboard/models/dashboard_summary.dart';
 import 'package:frontend/features/dashboard/models/document_expiry_summary.dart';
 import 'package:frontend/features/dashboard/models/maintenance_summary.dart';
@@ -356,6 +359,20 @@ class _FakeFileHelper implements DocumentFileHelper {
 
 List<Override> _overridesFor(_InMemoryFleetBackend db) {
   return [
+    authProvider.overrideWith(
+      (ref) => AuthNotifier.seeded(
+        ref.watch(authRepositoryProvider),
+        ref.watch(authTokenStoreProvider),
+        const AuthState.authenticated(
+          AuthUser(
+            id: 1,
+            email: 'test@fleetora.local',
+            role: AuthRole.admin,
+            enabled: true,
+          ),
+        ),
+      ),
+    ),
     vehicleRepositoryProvider.overrideWithValue(_FakeVehicleRepo(db)),
     driverRepositoryProvider.overrideWithValue(_FakeDriverRepo(db)),
     documentRepositoryProvider.overrideWithValue(_FakeDocumentRepo(db)),

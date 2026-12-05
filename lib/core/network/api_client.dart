@@ -2,9 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/config/app_config.dart';
 import 'package:frontend/core/network/api_exception.dart';
+import 'package:frontend/features/auth/models/auth_tokens_response.dart';
+import 'package:frontend/features/auth/providers/auth_providers.dart';
+import 'package:frontend/features/auth/services/auth_interceptor.dart';
 
-final dioProvider = Provider<Dio>((ref) {
-  final dio = Dio(
+Dio createBaseDio() {
+  return Dio(
     BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
       connectTimeout: AppConfig.connectTimeout,
@@ -16,6 +19,43 @@ final dioProvider = Provider<Dio>((ref) {
       },
     ),
   );
+}
+
+final Provider<Dio> authRawDioProvider = Provider<Dio>(
+  (ref) => createBaseDio(),
+);
+
+Future<void> _expireAuthSession(Ref ref) async {
+  await ref.read(authProvider.notifier).handleSessionExpired();
+}
+
+final Provider<Dio> dioProvider = Provider<Dio>((ref) {
+  final dio = createBaseDio();
+  final rawAuthDio = ref.watch(authRawDioProvider);
+  final tokenStore = ref.watch(authTokenStoreProvider);
+
+  dio.interceptors.add(
+    AuthInterceptor(
+      tokenStore: tokenStore,
+      retryRequest: (options) => dio.fetch<dynamic>(options),
+      refreshTokens: () async {
+        final refreshToken = await tokenStore.readRefreshToken();
+        if (refreshToken == null || refreshToken.isEmpty) {
+          return null;
+        }
+        final response = await rawAuthDio.post<Map<String, dynamic>>(
+          AppConfig.authRefreshEndpoint,
+          data: {'refreshToken': refreshToken},
+        );
+        final tokens = AuthTokensResponse.fromJson(response.data!);
+        tokenStore.setAccessToken(tokens.accessToken);
+        await tokenStore.saveRefreshToken(tokens.refreshToken);
+        return tokens.accessToken;
+      },
+      onSessionExpired: () => _expireAuthSession(ref),
+    ),
+  );
+
   return dio;
 });
 
@@ -24,7 +64,9 @@ class ApiClient {
 
   ApiClient(this.dio);
 
-  Future<Response<T>> _execute<T>(Future<Response<T>> Function() request) async {
+  Future<Response<T>> _execute<T>(
+    Future<Response<T>> Function() request,
+  ) async {
     try {
       return await request();
     } on DioException catch (e) {
@@ -175,7 +217,7 @@ class ApiClient {
   }
 }
 
-final apiClientProvider = Provider<ApiClient>((ref) {
+final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((ref) {
   final dio = ref.watch(dioProvider);
   return ApiClient(dio);
 });

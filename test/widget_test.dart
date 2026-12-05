@@ -4,6 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/core/network/api_exception.dart';
+import 'package:frontend/features/auth/models/auth_role.dart';
+import 'package:frontend/features/auth/models/auth_user.dart';
+import 'package:frontend/features/auth/providers/auth_providers.dart';
 import 'package:frontend/features/vehicles/models/create_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/update_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
@@ -135,7 +138,23 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [
+            authProvider.overrideWith(
+              (ref) => AuthNotifier.seeded(
+                ref.watch(authRepositoryProvider),
+                ref.watch(authTokenStoreProvider),
+                const AuthState.authenticated(
+                  AuthUser(
+                    id: 1,
+                    email: 'test@fleetora.local',
+                    role: AuthRole.admin,
+                    enabled: true,
+                  ),
+                ),
+              ),
+            ),
+            vehicleRepositoryProvider.overrideWithValue(mockRepo),
+          ],
           child: const StarkGroupVmsApp(),
         ),
       );
@@ -171,7 +190,23 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [
+            authProvider.overrideWith(
+              (ref) => AuthNotifier.seeded(
+                ref.watch(authRepositoryProvider),
+                ref.watch(authTokenStoreProvider),
+                const AuthState.authenticated(
+                  AuthUser(
+                    id: 1,
+                    email: 'test@fleetora.local',
+                    role: AuthRole.admin,
+                    enabled: true,
+                  ),
+                ),
+              ),
+            ),
+            vehicleRepositoryProvider.overrideWithValue(mockRepo),
+          ],
           child: const StarkGroupVmsApp(),
         ),
       );
@@ -211,7 +246,23 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+        overrides: [
+          authProvider.overrideWith(
+            (ref) => AuthNotifier.seeded(
+              ref.watch(authRepositoryProvider),
+              ref.watch(authTokenStoreProvider),
+              const AuthState.authenticated(
+                AuthUser(
+                  id: 1,
+                  email: 'test@fleetora.local',
+                  role: AuthRole.admin,
+                  enabled: true,
+                ),
+              ),
+            ),
+          ),
+          vehicleRepositoryProvider.overrideWithValue(mockRepo),
+        ],
         child: const StarkGroupVmsApp(),
       ),
     );
@@ -252,7 +303,23 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+        overrides: [
+          authProvider.overrideWith(
+            (ref) => AuthNotifier.seeded(
+              ref.watch(authRepositoryProvider),
+              ref.watch(authTokenStoreProvider),
+              const AuthState.authenticated(
+                AuthUser(
+                  id: 1,
+                  email: 'test@fleetora.local',
+                  role: AuthRole.admin,
+                  enabled: true,
+                ),
+              ),
+            ),
+          ),
+          vehicleRepositoryProvider.overrideWithValue(mockRepo),
+        ],
         child: const StarkGroupVmsApp(),
       ),
     );
@@ -313,7 +380,23 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [
+            authProvider.overrideWith(
+              (ref) => AuthNotifier.seeded(
+                ref.watch(authRepositoryProvider),
+                ref.watch(authTokenStoreProvider),
+                const AuthState.authenticated(
+                  AuthUser(
+                    id: 1,
+                    email: 'test@fleetora.local',
+                    role: AuthRole.admin,
+                    enabled: true,
+                  ),
+                ),
+              ),
+            ),
+            vehicleRepositoryProvider.overrideWithValue(mockRepo),
+          ],
           child: const StarkGroupVmsApp(),
         ),
       );
@@ -345,7 +428,23 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+        overrides: [
+          authProvider.overrideWith(
+            (ref) => AuthNotifier.seeded(
+              ref.watch(authRepositoryProvider),
+              ref.watch(authTokenStoreProvider),
+              const AuthState.authenticated(
+                AuthUser(
+                  id: 1,
+                  email: 'test@fleetora.local',
+                  role: AuthRole.admin,
+                  enabled: true,
+                ),
+              ),
+            ),
+          ),
+          vehicleRepositoryProvider.overrideWithValue(mockRepo),
+        ],
         child: const StarkGroupVmsApp(),
       ),
     );
@@ -382,7 +481,23 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [
+            authProvider.overrideWith(
+              (ref) => AuthNotifier.seeded(
+                ref.watch(authRepositoryProvider),
+                ref.watch(authTokenStoreProvider),
+                const AuthState.authenticated(
+                  AuthUser(
+                    id: 1,
+                    email: 'test@fleetora.local',
+                    role: AuthRole.admin,
+                    enabled: true,
+                  ),
+                ),
+              ),
+            ),
+            vehicleRepositoryProvider.overrideWithValue(mockRepo),
+          ],
           child: const StarkGroupVmsApp(),
         ),
       );
@@ -414,7 +529,23 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [
+            authProvider.overrideWith(
+              (ref) => AuthNotifier.seeded(
+                ref.watch(authRepositoryProvider),
+                ref.watch(authTokenStoreProvider),
+                const AuthState.authenticated(
+                  AuthUser(
+                    id: 1,
+                    email: 'test@fleetora.local',
+                    role: AuthRole.admin,
+                    enabled: true,
+                  ),
+                ),
+              ),
+            ),
+            vehicleRepositoryProvider.overrideWithValue(mockRepo),
+          ],
           child: const StarkGroupVmsApp(),
         ),
       );
@@ -454,7 +585,23 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [
+            authProvider.overrideWith(
+              (ref) => AuthNotifier.seeded(
+                ref.watch(authRepositoryProvider),
+                ref.watch(authTokenStoreProvider),
+                const AuthState.authenticated(
+                  AuthUser(
+                    id: 1,
+                    email: 'test@fleetora.local',
+                    role: AuthRole.admin,
+                    enabled: true,
+                  ),
+                ),
+              ),
+            ),
+            vehicleRepositoryProvider.overrideWithValue(mockRepo),
+          ],
           child: const StarkGroupVmsApp(),
         ),
       );
@@ -490,7 +637,23 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+        overrides: [
+          authProvider.overrideWith(
+            (ref) => AuthNotifier.seeded(
+              ref.watch(authRepositoryProvider),
+              ref.watch(authTokenStoreProvider),
+              const AuthState.authenticated(
+                AuthUser(
+                  id: 1,
+                  email: 'test@fleetora.local',
+                  role: AuthRole.admin,
+                  enabled: true,
+                ),
+              ),
+            ),
+          ),
+          vehicleRepositoryProvider.overrideWithValue(mockRepo),
+        ],
         child: const StarkGroupVmsApp(),
       ),
     );
@@ -523,7 +686,23 @@ void main() {
       final mockRepo = MockVehicleRepository()..seedVehicles = [vehicle];
 
       final container = ProviderContainer(
-        overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+        overrides: [
+          authProvider.overrideWith(
+            (ref) => AuthNotifier.seeded(
+              ref.watch(authRepositoryProvider),
+              ref.watch(authTokenStoreProvider),
+              const AuthState.authenticated(
+                AuthUser(
+                  id: 1,
+                  email: 'test@fleetora.local',
+                  role: AuthRole.admin,
+                  enabled: true,
+                ),
+              ),
+            ),
+          ),
+          vehicleRepositoryProvider.overrideWithValue(mockRepo),
+        ],
       );
       container.read(vehicleQueryParamsProvider.notifier).state =
           const VehicleQueryParams(page: 1);
@@ -560,7 +739,23 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [vehicleRepositoryProvider.overrideWithValue(mockRepo)],
+          overrides: [
+            authProvider.overrideWith(
+              (ref) => AuthNotifier.seeded(
+                ref.watch(authRepositoryProvider),
+                ref.watch(authTokenStoreProvider),
+                const AuthState.authenticated(
+                  AuthUser(
+                    id: 1,
+                    email: 'test@fleetora.local',
+                    role: AuthRole.admin,
+                    enabled: true,
+                  ),
+                ),
+              ),
+            ),
+            vehicleRepositoryProvider.overrideWithValue(mockRepo),
+          ],
           child: const StarkGroupVmsApp(),
         ),
       );

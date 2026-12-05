@@ -31,8 +31,7 @@ class RecentMaintenanceSection extends StatelessWidget {
             return const AppEmptyState(
               icon: LucideIcons.wrench,
               title: 'No maintenance records yet',
-              description:
-                  'Maintenance records logged for fleet vehicles will appear here.',
+              description: 'Maintenance records logged for fleet vehicles will appear here.',
             );
           }
 
@@ -58,6 +57,15 @@ class _RecentMaintenanceTable extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (constraints.maxWidth < 680) {
+          return Column(
+            children: [
+              for (final record in records)
+                _RecentMaintenanceCard(record: record),
+            ],
+          );
+        }
+
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
@@ -165,6 +173,96 @@ class _RecentMaintenanceTable extends StatelessWidget {
           color: colorScheme.mutedForeground,
           letterSpacing: 0.2,
         ),
+      ),
+    );
+  }
+}
+
+class _RecentMaintenanceCard extends StatelessWidget {
+  final RecentMaintenanceRecord record;
+
+  const _RecentMaintenanceCard({required this.record});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final dateFormat = DateFormat('MMM d, yyyy');
+    final costFormat = NumberFormat('#,##0.00', 'en_US');
+    final vehicle = record.vehicleNumber.isNotEmpty
+        ? record.vehicleNumber
+        : 'Vehicle #${record.vehicleId}';
+    final provider = [
+      if (record.workshop != null && record.workshop!.trim().isNotEmpty)
+        record.workshop!.trim(),
+      if (record.vendor != null && record.vendor!.trim().isNotEmpty)
+        record.vendor!.trim(),
+    ].join(' • ');
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.background,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  vehicle,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: colors.foreground,
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ),
+              Text(
+                'BDT ${costFormat.format(record.cost)}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: colors.foreground,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            record.maintenanceType,
+            style: TextStyle(fontSize: 13, color: colors.foreground),
+          ),
+          if (provider.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              provider,
+              style: TextStyle(fontSize: 12, color: colors.mutedForeground),
+            ),
+          ],
+          if (record.maintenanceDate != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.calendar,
+                  size: 13,
+                  color: colors.mutedForeground,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  dateFormat.format(record.maintenanceDate!),
+                  style: TextStyle(fontSize: 12, color: colors.mutedForeground),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

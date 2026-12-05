@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class AppConfig {
   AppConfig._();
 
@@ -5,6 +7,30 @@ class AppConfig {
     'API_BASE_URL',
     defaultValue: 'http://localhost:8080',
   );
+
+  static const String appEnv = String.fromEnvironment(
+    'APP_ENV',
+    defaultValue: '',
+  );
+
+  static const bool isDemoCredentialsEnabled =
+      kDebugMode && appEnv != 'prod' && appEnv != 'production';
+
+  static const String demoAdminEmail = String.fromEnvironment(
+    'DEMO_ADMIN_EMAIL',
+    defaultValue: kDebugMode ? 'admin@fleetora.local' : '',
+  );
+
+  static const String demoAdminPassword = String.fromEnvironment(
+    'DEMO_ADMIN_PASSWORD',
+    defaultValue: kDebugMode ? 'Fleetora@123' : '',
+  );
+
+  static const String authLoginEndpoint = '/api/auth/login';
+  static const String authRefreshEndpoint = '/api/auth/refresh';
+  static const String authLogoutEndpoint = '/api/auth/logout';
+  static const String authMeEndpoint = '/api/auth/me';
+  static const String adminsEndpoint = '/api/admins';
 
   static const String vehiclesEndpoint = '/api/vehicles';
   static String vehicleByIdEndpoint(int id) => '$vehiclesEndpoint/$id';

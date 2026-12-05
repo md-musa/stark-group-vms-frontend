@@ -8,6 +8,7 @@ import 'package:frontend/features/dashboard/models/maintenance_summary.dart';
 import 'package:frontend/features/dashboard/providers/dashboard_providers.dart';
 import 'package:frontend/features/dashboard/widgets/dashboard_section_card.dart';
 import 'package:frontend/features/dashboard/widgets/dashboard_stat_card.dart';
+import 'package:frontend/features/dashboard/widgets/dashboard_distribution_chart.dart';
 import 'package:frontend/features/dashboard/widgets/recent_maintenance_section.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -30,36 +31,59 @@ class DashboardScreen extends ConsumerWidget {
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(isDesktop ? 28 : 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHeader(context, ref, isDesktop),
-          const SizedBox(height: 20),
-          _FleetOverviewSection(
-            summaryAsync: summaryAsync,
-            onRetry: () => ref.invalidate(dashboardSummaryProvider),
-          ),
-          const SizedBox(height: 16),
-          _DriversOverviewSection(
-            summaryAsync: summaryAsync,
-            onRetry: () => ref.invalidate(dashboardSummaryProvider),
-          ),
-          const SizedBox(height: 16),
-          _DocumentExpirySection(
-            expiryAsync: expiryAsync,
-            onRetry: () => ref.invalidate(documentExpirySummaryProvider),
-          ),
-          const SizedBox(height: 16),
-          _MaintenanceOverviewSection(
-            maintenanceAsync: maintenanceAsync,
-            onRetry: () => ref.invalidate(maintenanceSummaryProvider),
-          ),
-          const SizedBox(height: 16),
-          RecentMaintenanceSection(
-            maintenanceAsync: maintenanceAsync,
-            onRetry: () => ref.invalidate(maintenanceSummaryProvider),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = 16.0;
+          final width = constraints.maxWidth;
+          final sectionWidth = width >= 760 ? (width - gap) / 2 : width;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(context, ref, isDesktop),
+              const SizedBox(height: 22),
+              Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  SizedBox(
+                    width: sectionWidth,
+                    child: _FleetOverviewSection(
+                      summaryAsync: summaryAsync,
+                      onRetry: () => ref.invalidate(dashboardSummaryProvider),
+                    ),
+                  ),
+                  SizedBox(
+                    width: sectionWidth,
+                    child: _DriversOverviewSection(
+                      summaryAsync: summaryAsync,
+                      onRetry: () => ref.invalidate(dashboardSummaryProvider),
+                    ),
+                  ),
+                  SizedBox(
+                    width: sectionWidth,
+                    child: _DocumentExpirySection(
+                      expiryAsync: expiryAsync,
+                      onRetry: () =>
+                          ref.invalidate(documentExpirySummaryProvider),
+                    ),
+                  ),
+                  SizedBox(
+                    width: sectionWidth,
+                    child: _MaintenanceOverviewSection(
+                      maintenanceAsync: maintenanceAsync,
+                      onRetry: () => ref.invalidate(maintenanceSummaryProvider),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: gap),
+              RecentMaintenanceSection(
+                maintenanceAsync: maintenanceAsync,
+                onRetry: () => ref.invalidate(maintenanceSummaryProvider),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -189,6 +213,27 @@ class _FleetOverviewSection extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 20),
+              DashboardDistributionChart(
+                centerLabel: 'Vehicles',
+                data: [
+                  DistributionDatum(
+                    label: 'Active',
+                    value: summary.activeVehicles,
+                    color: const Color(0xFF16A34A),
+                  ),
+                  DistributionDatum(
+                    label: 'Inactive',
+                    value: summary.inactiveVehicles,
+                    color: const Color(0xFF9CA3AF),
+                  ),
+                  DistributionDatum(
+                    label: 'Maintenance',
+                    value: summary.maintenanceVehicles,
+                    color: const Color(0xFFF59E0B),
+                  ),
+                ],
+              ),
               if (summary.totalVehicles == 0) ...[
                 const SizedBox(height: 12),
                 _EmptyHintBanner(
@@ -251,6 +296,22 @@ class _DriversOverviewSection extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 20),
+              DashboardDistributionChart(
+                centerLabel: 'Drivers',
+                data: [
+                  DistributionDatum(
+                    label: 'Active',
+                    value: summary.activeDrivers,
+                    color: const Color(0xFF16A34A),
+                  ),
+                  DistributionDatum(
+                    label: 'Inactive',
+                    value: summary.inactiveDrivers,
+                    color: const Color(0xFF9CA3AF),
+                  ),
+                ],
+              ),
               if (summary.totalDrivers == 0) ...[
                 const SizedBox(height: 12),
                 const _EmptyHintBanner(
@@ -287,9 +348,7 @@ class _DocumentExpirySection extends StatelessWidget {
     return DashboardSectionCard(
       title: 'Document Compliance',
       subtitle: 'Expiry status across tracked vehicle documents.',
-      trailing: windowLabel != null
-          ? _WindowBadge(label: windowLabel)
-          : null,
+      trailing: windowLabel != null ? _WindowBadge(label: windowLabel) : null,
       child: DashboardAsyncSection<DocumentExpirySummary>(
         value: expiryAsync,
         loadingMessage: 'Loading document expiry status...',
@@ -330,10 +389,32 @@ class _DocumentExpirySection extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 20),
+              DashboardDistributionChart(
+                centerLabel: 'Documents',
+                data: [
+                  DistributionDatum(
+                    label: 'Valid',
+                    value: summary.validDocuments,
+                    color: const Color(0xFF16A34A),
+                  ),
+                  DistributionDatum(
+                    label: 'Expiring soon',
+                    value: summary.expiringSoonDocuments,
+                    color: const Color(0xFFF59E0B),
+                  ),
+                  DistributionDatum(
+                    label: 'Expired',
+                    value: summary.expiredDocuments,
+                    color: const Color(0xFFDC2626),
+                  ),
+                ],
+              ),
               if (summary.totalDocumentsWithExpiry == 0) ...[
                 const SizedBox(height: 12),
                 const _EmptyHintBanner(
-                  message: 'No vehicle documents with expiry dates tracked yet.',
+                  message:
+                      'No vehicle documents with expiry dates tracked yet.',
                 ),
               ],
             ],
@@ -371,34 +452,58 @@ class _MaintenanceOverviewSection extends StatelessWidget {
               ? monthFormat.format(summary.currentMonthStart!)
               : 'Current month';
 
-          return DashboardStatsGrid(
-            desktopColumns: 4,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DashboardStatCard(
-                label: 'Total Records',
-                value: '${summary.totalRecords}',
-                icon: LucideIcons.wrench,
-                tone: DashboardStatTone.neutral,
+              DashboardStatsGrid(
+                desktopColumns: 4,
+                children: [
+                  DashboardStatCard(
+                    label: 'Total Records',
+                    value: '${summary.totalRecords}',
+                    icon: LucideIcons.wrench,
+                    tone: DashboardStatTone.neutral,
+                  ),
+                  DashboardStatCard(
+                    label: 'Total Cost',
+                    value: 'BDT ${costFormat.format(summary.totalCost)}',
+                    icon: LucideIcons.coins,
+                    tone: DashboardStatTone.info,
+                  ),
+                  DashboardStatCard(
+                    label: 'This Month Records',
+                    value: '${summary.currentMonthRecords}',
+                    icon: LucideIcons.calendar,
+                    tone: DashboardStatTone.neutral,
+                    subtitle: monthLabel,
+                  ),
+                  DashboardStatCard(
+                    label: 'This Month Cost',
+                    value: 'BDT ${costFormat.format(summary.currentMonthCost)}',
+                    icon: LucideIcons.receipt,
+                    tone: DashboardStatTone.info,
+                    subtitle: monthLabel,
+                  ),
+                ],
               ),
-              DashboardStatCard(
-                label: 'Total Cost',
-                value: 'BDT ${costFormat.format(summary.totalCost)}',
-                icon: LucideIcons.coins,
-                tone: DashboardStatTone.info,
+              const SizedBox(height: 20),
+              MaintenancePeriodComparison(
+                label: 'Record volume',
+                totalLabel: 'all time',
+                currentLabel: 'This month:',
+                total: summary.totalRecords,
+                current: summary.currentMonthRecords,
+                formatValue: (value) => '$value records',
               ),
-              DashboardStatCard(
-                label: 'This Month Records',
-                value: '${summary.currentMonthRecords}',
-                icon: LucideIcons.calendar,
-                tone: DashboardStatTone.neutral,
-                subtitle: monthLabel,
-              ),
-              DashboardStatCard(
-                label: 'This Month Cost',
-                value: 'BDT ${costFormat.format(summary.currentMonthCost)}',
-                icon: LucideIcons.receipt,
-                tone: DashboardStatTone.info,
-                subtitle: monthLabel,
+              const SizedBox(height: 16),
+              MaintenancePeriodComparison(
+                label: 'Maintenance cost',
+                totalLabel: 'all time',
+                currentLabel: 'This month:',
+                total: summary.totalCost,
+                current: summary.currentMonthCost,
+                formatValue: (value) =>
+                    'BDT ${costFormat.format(value.toDouble())}',
               ),
             ],
           );
@@ -460,11 +565,7 @@ class _EmptyHintBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            LucideIcons.info,
-            size: 14,
-            color: colorScheme.mutedForeground,
-          ),
+          Icon(LucideIcons.info, size: 14, color: colorScheme.mutedForeground),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

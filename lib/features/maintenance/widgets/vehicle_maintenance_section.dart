@@ -412,6 +412,20 @@ class _MaintenanceTable extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (constraints.maxWidth < 680) {
+          return Column(
+            children: [
+              for (final record in records)
+                _MaintenanceMobileCard(
+                  record: record,
+                  onView: () => onView(record),
+                  onEdit: () => onEdit(record),
+                  onDelete: () => onDelete(record),
+                ),
+            ],
+          );
+        }
+
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
@@ -614,6 +628,145 @@ class _MaintenanceTable extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _MaintenanceMobileCard extends StatelessWidget {
+  final MaintenanceRecord record;
+  final VoidCallback onView;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _MaintenanceMobileCard({
+    required this.record,
+    required this.onView,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final date = record.maintenanceDate == null
+        ? '—'
+        : DateFormat('MMM d, yyyy').format(record.maintenanceDate!);
+    final providers = [
+      if (record.workshop != null && record.workshop!.trim().isNotEmpty)
+        record.workshop!.trim(),
+      if (record.vendor != null && record.vendor!.trim().isNotEmpty)
+        record.vendor!.trim(),
+    ].join(' · ');
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  record.maintenanceType,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: colors.foreground,
+                  ),
+                ),
+              ),
+              Text(
+                record.formattedCost,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: colors.foreground,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            date,
+            style: TextStyle(fontSize: 12, color: colors.mutedForeground),
+          ),
+          if (providers.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              providers,
+              style: TextStyle(fontSize: 12, color: colors.mutedForeground),
+            ),
+          ],
+          if (record.notes != null && record.notes!.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              record.notes!.trim(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: colors.foreground),
+            ),
+          ],
+          const SizedBox(height: 8),
+          const Divider(height: 1),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _MaintenanceActionButton(
+                  label: 'View details',
+                  icon: LucideIcons.eye,
+                  onPressed: onView,
+                ),
+                _MaintenanceActionButton(
+                  label: 'Edit record',
+                  icon: LucideIcons.pencil,
+                  onPressed: onEdit,
+                ),
+                _MaintenanceActionButton(
+                  label: 'Delete record',
+                  icon: LucideIcons.trash2,
+                  color: colors.destructive,
+                  onPressed: onDelete,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MaintenanceActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color? color;
+  final VoidCallback onPressed;
+
+  const _MaintenanceActionButton({
+    required this.label,
+    required this.icon,
+    this.color,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ShadTooltip(
+      builder: (_) => Text(label),
+      child: ShadButton.ghost(
+        size: ShadButtonSize.sm,
+        onPressed: onPressed,
+        child: Icon(icon, size: 16, color: color),
       ),
     );
   }

@@ -167,8 +167,9 @@ class VehicleDocumentsSection extends ConsumerWidget {
               bottom: Radius.circular(8),
             ),
             child: documentsAsync.when(
-              loading: () =>
-                  const AppLoadingState(message: 'Loading vehicle documents...'),
+              loading: () => const AppLoadingState(
+                message: 'Loading vehicle documents...',
+              ),
               error: (error, _) => AppErrorState(
                 title: 'Failed to load documents',
                 message: error.toString(),
@@ -180,8 +181,7 @@ class VehicleDocumentsSection extends ConsumerWidget {
                   return AppEmptyState(
                     icon: LucideIcons.fileText,
                     title: 'No documents uploaded',
-                    description:
-                        'Upload registration, tax token, insurance, or fitness certificate files for this vehicle.',
+                    description: 'Upload registration, tax token, insurance, or fitness certificate files for this vehicle.',
                     actionLabel: 'Upload Document',
                     actionIcon: LucideIcons.upload,
                     onAction: () => _openUploadDialog(context),
@@ -192,11 +192,7 @@ class VehicleDocumentsSection extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _ExpirySummaryStrip(documents: documents),
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: colorScheme.border,
-                    ),
+                    Divider(height: 1, thickness: 1, color: colorScheme.border),
                     _DocumentsTable(
                       documents: documents,
                       onPreview: (doc) => _openPreviewDialog(context, doc),
@@ -293,11 +289,7 @@ class _SummaryChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
       ),
     );
   }
@@ -323,6 +315,20 @@ class _DocumentsTable extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (constraints.maxWidth < 680) {
+          return Column(
+            children: [
+              for (final doc in documents)
+                _DocumentMobileCard(
+                  document: doc,
+                  onPreview: () => onPreview(doc),
+                  onDownload: () => onDownload(doc),
+                  onDelete: () => onDelete(doc),
+                ),
+            ],
+          );
+        }
+
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
@@ -470,6 +476,132 @@ class _DocumentsTable extends StatelessWidget {
           color: colorScheme.mutedForeground,
           letterSpacing: 0.2,
         ),
+      ),
+    );
+  }
+}
+
+class _DocumentMobileCard extends StatelessWidget {
+  final VehicleDocument document;
+  final VoidCallback onPreview;
+  final VoidCallback onDownload;
+  final VoidCallback onDelete;
+
+  const _DocumentMobileCard({
+    required this.document,
+    required this.onPreview,
+    required this.onDownload,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final dateFormat = DateFormat('MMM d, yyyy');
+    Widget dateLine(String label, DateTime? date) => Text(
+      '$label · ${date == null ? '—' : dateFormat.format(date)}',
+      style: TextStyle(fontSize: 11, color: colors.mutedForeground),
+    );
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  document.documentType.label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: colors.foreground,
+                  ),
+                ),
+              ),
+              DocumentExpiryBadge(
+                status: document.expiryStatus(),
+                daysRemaining: document.daysUntilExpiry(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            document.fileName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: colors.mutedForeground),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 14,
+            runSpacing: 5,
+            children: [
+              dateLine('Issued', document.issueDate),
+              dateLine('Expires', document.expiryDate),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Divider(height: 1),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _DocumentActionButton(
+                  label: 'View & preview',
+                  icon: LucideIcons.eye,
+                  onPressed: onPreview,
+                ),
+                _DocumentActionButton(
+                  label: 'Download file',
+                  icon: LucideIcons.download,
+                  onPressed: onDownload,
+                ),
+                _DocumentActionButton(
+                  label: 'Delete document',
+                  icon: LucideIcons.trash2,
+                  color: colors.destructive,
+                  onPressed: onDelete,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DocumentActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color? color;
+  final VoidCallback onPressed;
+
+  const _DocumentActionButton({
+    required this.label,
+    required this.icon,
+    this.color,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ShadTooltip(
+      builder: (_) => Text(label),
+      child: ShadButton.ghost(
+        size: ShadButtonSize.sm,
+        onPressed: onPressed,
+        child: Icon(icon, size: 16, color: color),
       ),
     );
   }

@@ -9,6 +9,9 @@ import 'package:frontend/core/config/app_config.dart';
 import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/core/network/api_exception.dart';
 import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/features/auth/models/auth_role.dart';
+import 'package:frontend/features/auth/models/auth_user.dart';
+import 'package:frontend/features/auth/providers/auth_providers.dart';
 import 'package:frontend/features/dashboard/models/dashboard_summary.dart';
 import 'package:frontend/features/dashboard/models/document_expiry_summary.dart';
 import 'package:frontend/features/dashboard/models/maintenance_summary.dart';
@@ -241,11 +244,12 @@ void main() {
   });
 
   group('DashboardRepository', () {
-    test('fetches summary, document expiry, and maintenance endpoints',
-        () async {
-      final adapter = _FakeHttpAdapter((options) async {
-        final payload = switch (options.path) {
-          AppConfig.dashboardSummaryEndpoint => {
+    test(
+      'fetches summary, document expiry, and maintenance endpoints',
+      () async {
+        final adapter = _FakeHttpAdapter((options) async {
+          final payload = switch (options.path) {
+            AppConfig.dashboardSummaryEndpoint => {
               'totalVehicles': 5,
               'activeVehicles': 4,
               'inactiveVehicles': 1,
@@ -258,7 +262,7 @@ void main() {
               'totalMaintenanceRecords': 2,
               'totalMaintenanceCost': 1500.0,
             },
-          AppConfig.dashboardDocumentExpiryEndpoint => {
+            AppConfig.dashboardDocumentExpiryEndpoint => {
               'expiredDocuments': 0,
               'expiringSoonDocuments': 1,
               'validDocuments': 4,
@@ -267,7 +271,7 @@ void main() {
               'windowStartDate': '2026-12-03',
               'windowEndDate': '2027-01-02',
             },
-          AppConfig.dashboardMaintenanceEndpoint => {
+            AppConfig.dashboardMaintenanceEndpoint => {
               'totalRecords': 2,
               'totalCost': 1500.0,
               'currentMonthRecords': 1,
@@ -276,35 +280,36 @@ void main() {
               'currentMonthEnd': '2026-12-31',
               'recentRecords': [],
             },
-          _ => throw StateError('Unexpected path: ${options.path}'),
-        };
+            _ => throw StateError('Unexpected path: ${options.path}'),
+          };
 
-        return ResponseBody.fromString(
-          jsonEncode(payload),
-          200,
-          headers: {
-            Headers.contentTypeHeader: [Headers.jsonContentType],
-          },
-        );
-      });
+          return ResponseBody.fromString(
+            jsonEncode(payload),
+            200,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        });
 
-      final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
-      dio.httpClientAdapter = adapter;
-      final repo = DashboardRepository(ApiClient(dio));
+        final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
+        dio.httpClientAdapter = adapter;
+        final repo = DashboardRepository(ApiClient(dio));
 
-      final summary = await repo.getSummary();
-      final expiry = await repo.getDocumentExpirySummary();
-      final maintenance = await repo.getMaintenanceSummary();
+        final summary = await repo.getSummary();
+        final expiry = await repo.getDocumentExpirySummary();
+        final maintenance = await repo.getMaintenanceSummary();
 
-      expect(adapter.requestedPaths, [
-        '/api/dashboard/summary',
-        '/api/dashboard/documents/expiry',
-        '/api/dashboard/maintenance',
-      ]);
-      expect(summary.totalVehicles, 5);
-      expect(expiry.validDocuments, 4);
-      expect(maintenance.currentMonthCost, 500.0);
-    });
+        expect(adapter.requestedPaths, [
+          '/api/dashboard/summary',
+          '/api/dashboard/documents/expiry',
+          '/api/dashboard/maintenance',
+        ]);
+        expect(summary.totalVehicles, 5);
+        expect(expiry.validDocuments, 4);
+        expect(maintenance.currentMonthCost, 500.0);
+      },
+    );
   });
 
   group('DashboardScreen UI & Navigation', () {
@@ -320,6 +325,20 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              authProvider.overrideWith(
+                (ref) => AuthNotifier.seeded(
+                  ref.watch(authRepositoryProvider),
+                  ref.watch(authTokenStoreProvider),
+                  const AuthState.authenticated(
+                    AuthUser(
+                      id: 1,
+                      email: 'test@fleetora.local',
+                      role: AuthRole.admin,
+                      enabled: true,
+                    ),
+                  ),
+                ),
+              ),
               vehicleRepositoryProvider.overrideWithValue(
                 _StubVehicleRepository(),
               ),
@@ -339,18 +358,19 @@ void main() {
         expect(find.text('Maintenance Summary'), findsOneWidget);
         expect(find.text('Recent Maintenance'), findsOneWidget);
 
-        expect(find.text('12'), findsOneWidget);
-        expect(find.text('18'), findsOneWidget);
-        expect(find.text('BDT 45,250.50'), findsOneWidget);
-        expect(find.text('BDT 8,500.00'), findsOneWidget);
+        expect(find.text('12'), findsWidgets);
+        expect(find.text('18'), findsWidgets);
+        expect(find.text('BDT 45,250.50'), findsWidgets);
+        expect(find.text('BDT 8,500.00'), findsWidgets);
         expect(find.text('DM-GA-11-2001'), findsOneWidget);
         expect(find.text('DM-GA-11-2005'), findsOneWidget);
         expect(find.text('Service #5'), findsOneWidget);
       },
     );
 
-    testWidgets('shows loading indicators while dashboard APIs are pending',
-        (tester) async {
+    testWidgets('shows loading indicators while dashboard APIs are pending', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -407,8 +427,14 @@ void main() {
         expect(find.text('DM-GA-11-2001'), findsOneWidget);
 
         // Document Compliance section displays isolated error + Retry
-        expect(find.text('Failed to load document expiry status'), findsOneWidget);
-        expect(find.text('Document expiry service unavailable'), findsOneWidget);
+        expect(
+          find.text('Failed to load document expiry status'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Document expiry service unavailable'),
+          findsOneWidget,
+        );
         expect(find.text('Retry'), findsOneWidget);
 
         mockDashboard.failExpiry = false;
@@ -417,12 +443,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Valid Documents'), findsOneWidget);
-        expect(find.text('18'), findsOneWidget);
+        expect(find.text('18'), findsWidgets);
       },
     );
 
-    testWidgets('shows empty states and triggers refresh for all sections',
-        (tester) async {
+    testWidgets('shows empty states and triggers refresh for all sections', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1440, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -492,8 +519,9 @@ void main() {
       expect(mockDashboard.maintenanceCalls, greaterThan(prevMaintenanceCalls));
     });
 
-    testWidgets('renders cleanly on narrow mobile viewport without overflow',
-        (tester) async {
+    testWidgets('renders cleanly on narrow mobile viewport without overflow', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());

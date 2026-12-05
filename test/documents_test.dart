@@ -9,6 +9,9 @@ import 'package:frontend/core/config/app_config.dart';
 import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/core/network/api_exception.dart';
 import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/features/auth/models/auth_role.dart';
+import 'package:frontend/features/auth/models/auth_user.dart';
+import 'package:frontend/features/auth/providers/auth_providers.dart';
 import 'package:frontend/features/documents/models/document_expiry_status.dart';
 import 'package:frontend/features/documents/models/document_type.dart';
 import 'package:frontend/features/documents/models/upload_document_request.dart';
@@ -200,7 +203,10 @@ Map<String, dynamic> _docJson({
 void main() {
   group('Document models & expiry evaluation', () {
     test('DocumentType parses all backend enum values', () {
-      expect(DocumentType.fromString('REGISTRATION'), DocumentType.registration);
+      expect(
+        DocumentType.fromString('REGISTRATION'),
+        DocumentType.registration,
+      );
       expect(DocumentType.fromString('TAX_TOKEN'), DocumentType.taxToken);
       expect(DocumentType.fromString('INSURANCE'), DocumentType.insurance);
       expect(
@@ -211,31 +217,33 @@ void main() {
       expect(DocumentType.fromString(null), DocumentType.other);
     });
 
-    test('evaluateDocumentExpiry handles expired, 30-day window, valid, and null',
-        () {
-      final today = DateTime(2026, 12, 3);
+    test(
+      'evaluateDocumentExpiry handles expired, 30-day window, valid, and null',
+      () {
+        final today = DateTime(2026, 12, 3);
 
-      expect(
-        evaluateDocumentExpiry(DateTime(2026, 12, 2), now: today),
-        DocumentExpiryStatus.expired,
-      );
-      expect(
-        evaluateDocumentExpiry(DateTime(2026, 12, 3), now: today),
-        DocumentExpiryStatus.expiringSoon,
-      );
-      expect(
-        evaluateDocumentExpiry(DateTime(2027, 1, 2), now: today),
-        DocumentExpiryStatus.expiringSoon,
-      );
-      expect(
-        evaluateDocumentExpiry(DateTime(2027, 1, 3), now: today),
-        DocumentExpiryStatus.valid,
-      );
-      expect(
-        evaluateDocumentExpiry(null, now: today),
-        DocumentExpiryStatus.noExpiry,
-      );
-    });
+        expect(
+          evaluateDocumentExpiry(DateTime(2026, 12, 2), now: today),
+          DocumentExpiryStatus.expired,
+        );
+        expect(
+          evaluateDocumentExpiry(DateTime(2026, 12, 3), now: today),
+          DocumentExpiryStatus.expiringSoon,
+        );
+        expect(
+          evaluateDocumentExpiry(DateTime(2027, 1, 2), now: today),
+          DocumentExpiryStatus.expiringSoon,
+        );
+        expect(
+          evaluateDocumentExpiry(DateTime(2027, 1, 3), now: today),
+          DocumentExpiryStatus.valid,
+        );
+        expect(
+          evaluateDocumentExpiry(null, now: today),
+          DocumentExpiryStatus.noExpiry,
+        );
+      },
+    );
 
     test('SelectedDocumentFile validates file extension and size', () {
       final emptyFile = SelectedDocumentFile(
@@ -266,90 +274,95 @@ void main() {
   });
 
   group('DocumentRepository', () {
-    test('list, getById, upload multipart, download bytes, and delete',
-        () async {
-      final adapter = _RecordingAdapter((options) async {
-        if (options.method == 'GET' &&
-            options.path == '/api/vehicles/1/documents') {
-          return ResponseBody.fromString(
-            jsonEncode([_docJson()]),
-            200,
-            headers: {
-              Headers.contentTypeHeader: [Headers.jsonContentType],
-            },
+    test(
+      'list, getById, upload multipart, download bytes, and delete',
+      () async {
+        final adapter = _RecordingAdapter((options) async {
+          if (options.method == 'GET' &&
+              options.path == '/api/vehicles/1/documents') {
+            return ResponseBody.fromString(
+              jsonEncode([_docJson()]),
+              200,
+              headers: {
+                Headers.contentTypeHeader: [Headers.jsonContentType],
+              },
+            );
+          }
+          if (options.method == 'GET' && options.path == '/api/documents/10') {
+            return ResponseBody.fromString(
+              jsonEncode(_docJson()),
+              200,
+              headers: {
+                Headers.contentTypeHeader: [Headers.jsonContentType],
+              },
+            );
+          }
+          if (options.method == 'POST' &&
+              options.path == '/api/vehicles/1/documents') {
+            return ResponseBody.fromString(
+              jsonEncode(_docJson(id: 11, type: 'TAX_TOKEN')),
+              201,
+              headers: {
+                Headers.contentTypeHeader: [Headers.jsonContentType],
+              },
+            );
+          }
+          if (options.method == 'GET' &&
+              options.path == '/api/documents/10/download') {
+            return ResponseBody.fromBytes(
+              [1, 2, 3, 4],
+              200,
+              headers: {
+                Headers.contentTypeHeader: ['application/pdf'],
+              },
+            );
+          }
+          if (options.method == 'DELETE' &&
+              options.path == '/api/documents/10') {
+            return ResponseBody.fromString('', 204);
+          }
+          throw StateError(
+            'Unexpected request: ${options.method} ${options.path}',
           );
-        }
-        if (options.method == 'GET' && options.path == '/api/documents/10') {
-          return ResponseBody.fromString(
-            jsonEncode(_docJson()),
-            200,
-            headers: {
-              Headers.contentTypeHeader: [Headers.jsonContentType],
-            },
-          );
-        }
-        if (options.method == 'POST' &&
-            options.path == '/api/vehicles/1/documents') {
-          return ResponseBody.fromString(
-            jsonEncode(_docJson(id: 11, type: 'TAX_TOKEN')),
-            201,
-            headers: {
-              Headers.contentTypeHeader: [Headers.jsonContentType],
-            },
-          );
-        }
-        if (options.method == 'GET' &&
-            options.path == '/api/documents/10/download') {
-          return ResponseBody.fromBytes(
-            [1, 2, 3, 4],
-            200,
-            headers: {
-              Headers.contentTypeHeader: ['application/pdf'],
-            },
-          );
-        }
-        if (options.method == 'DELETE' && options.path == '/api/documents/10') {
-          return ResponseBody.fromString('', 204);
-        }
-        throw StateError('Unexpected request: ${options.method} ${options.path}');
-      });
+        });
 
-      final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
-      dio.httpClientAdapter = adapter;
-      final repo = DocumentRepository(ApiClient(dio));
+        final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
+        dio.httpClientAdapter = adapter;
+        final repo = DocumentRepository(ApiClient(dio));
 
-      final docs = await repo.getVehicleDocuments(1);
-      expect(docs, hasLength(1));
-      expect(docs.first.documentType, DocumentType.insurance);
+        final docs = await repo.getVehicleDocuments(1);
+        expect(docs, hasLength(1));
+        expect(docs.first.documentType, DocumentType.insurance);
 
-      final detail = await repo.getDocumentById(10);
-      expect(detail.id, 10);
+        final detail = await repo.getDocumentById(10);
+        expect(detail.id, 10);
 
-      final uploaded = await repo.uploadDocument(
-        1,
-        UploadDocumentRequest(
-          documentType: DocumentType.taxToken,
-          issueDate: DateTime(2026, 1, 1),
-          expiryDate: DateTime(2027, 1, 1),
-          file: SelectedDocumentFile(
-            fileName: 'tax.pdf',
-            bytes: Uint8List.fromList([0x25, 0x50, 0x44, 0x46]),
+        final uploaded = await repo.uploadDocument(
+          1,
+          UploadDocumentRequest(
+            documentType: DocumentType.taxToken,
+            issueDate: DateTime(2026, 1, 1),
+            expiryDate: DateTime(2027, 1, 1),
+            file: SelectedDocumentFile(
+              fileName: 'tax.pdf',
+              bytes: Uint8List.fromList([0x25, 0x50, 0x44, 0x46]),
+            ),
           ),
-        ),
-      );
-      expect(uploaded.documentType, DocumentType.taxToken);
-      expect(
-        adapter.lastOptions?.headers[Headers.contentTypeHeader],
-        startsWith('multipart/form-data; boundary='),
-      );
+        );
+        expect(uploaded.documentType, DocumentType.taxToken);
+        expect(
+          adapter.lastOptions?.headers[Headers.contentTypeHeader],
+          startsWith('multipart/form-data; boundary='),
+        );
 
-      final bytes = await repo.downloadDocument(10);
-      expect(bytes, [1, 2, 3, 4]);
+        final bytes = await repo.downloadDocument(10);
+        expect(bytes, [1, 2, 3, 4]);
 
-      await repo.deleteDocument(10);
-      expect(adapter.lastOptions?.method, 'DELETE');
-      expect(adapter.lastOptions?.path, '/api/documents/10');
-    });
+        await repo.deleteDocument(10);
+        expect(adapter.lastOptions?.method, 'DELETE');
+        expect(adapter.lastOptions?.path, '/api/documents/10');
+      },
+    );
   });
 
   group('VehicleDocuments UI', () {
@@ -393,6 +406,20 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              authProvider.overrideWith(
+                (ref) => AuthNotifier.seeded(
+                  ref.watch(authRepositoryProvider),
+                  ref.watch(authTokenStoreProvider),
+                  const AuthState.authenticated(
+                    AuthUser(
+                      id: 1,
+                      email: 'test@fleetora.local',
+                      role: AuthRole.admin,
+                      enabled: true,
+                    ),
+                  ),
+                ),
+              ),
               vehicleRepositoryProvider.overrideWithValue(
                 _StubVehicleRepository(),
               ),
@@ -420,52 +447,51 @@ void main() {
       },
     );
 
-    testWidgets(
-      'handles loading, error + retry, and empty document states',
-      (tester) async {
-        tester.view.physicalSize = const Size(1200, 900);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets('handles loading, error + retry, and empty document states', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-        final mockDocs = _MockDocumentRepository()
-          ..pendingList = Completer<List<VehicleDocument>>();
+      final mockDocs = _MockDocumentRepository()
+        ..pendingList = Completer<List<VehicleDocument>>();
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              documentRepositoryProvider.overrideWithValue(mockDocs),
-              documentFileHelperProvider.overrideWithValue(
-                _FakeDocumentFileHelper(),
-              ),
-            ],
-            child: ShadApp(
-              theme: AppTheme.light,
-              home: const Scaffold(
-                body: SingleChildScrollView(
-                  child: VehicleDocumentsSection(
-                    vehicleId: 1,
-                    vehicleNumber: 'DM-GA-11-2041',
-                  ),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            documentRepositoryProvider.overrideWithValue(mockDocs),
+            documentFileHelperProvider.overrideWithValue(
+              _FakeDocumentFileHelper(),
+            ),
+          ],
+          child: ShadApp(
+            theme: AppTheme.light,
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                child: VehicleDocumentsSection(
+                  vehicleId: 1,
+                  vehicleNumber: 'DM-GA-11-2041',
                 ),
               ),
             ),
           ),
-        );
-        await tester.pump();
-        expect(find.text('Loading vehicle documents...'), findsOneWidget);
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Loading vehicle documents...'), findsOneWidget);
 
-        mockDocs.pendingList!.completeError(
-          const ApiException(message: 'Unable to load vehicle documents.'),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Failed to load documents'), findsOneWidget);
+      mockDocs.pendingList!.completeError(
+        const ApiException(message: 'Unable to load vehicle documents.'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Failed to load documents'), findsOneWidget);
 
-        mockDocs.pendingList = null;
-        await tester.tap(find.text('Retry'));
-        await tester.pumpAndSettle();
-        expect(find.text('No documents uploaded'), findsOneWidget);
-      },
-    );
+      mockDocs.pendingList = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('No documents uploaded'), findsOneWidget);
+    });
 
     testWidgets(
       'UploadDocumentDialog validates, picks file, and uploads document',
@@ -538,7 +564,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(mockDocs.lastUploadedVehicleId, 1);
-        expect(mockDocs.lastUploadedRequest?.documentType, DocumentType.taxToken);
+        expect(
+          mockDocs.lastUploadedRequest?.documentType,
+          DocumentType.taxToken,
+        );
         expect(find.text('tax-token-2026.pdf'), findsOneWidget);
       },
     );

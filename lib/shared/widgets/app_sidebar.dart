@@ -1,17 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:frontend/features/auth/providers/auth_providers.dart';
 
-class AppSidebar extends StatelessWidget {
+class AppSidebar extends ConsumerWidget {
   final bool collapsed;
   final VoidCallback? onToggle;
 
   const AppSidebar({super.key, required this.collapsed, this.onToggle});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = ShadTheme.of(context).colorScheme;
     final currentLocation = GoRouterState.of(context).uri.toString();
+    final isSuperAdmin = ref.watch(authProvider).isSuperAdmin;
     final sidebarWidth = collapsed ? 64.0 : 240.0;
 
     return AnimatedContainer(
@@ -52,6 +55,14 @@ class AppSidebar extends StatelessWidget {
                   collapsed: collapsed,
                   isActive: currentLocation.startsWith('/drivers'),
                 ),
+                if (isSuperAdmin)
+                  _NavItem(
+                    icon: LucideIcons.shieldCheck,
+                    label: 'Admins',
+                    path: '/admins',
+                    collapsed: collapsed,
+                    isActive: currentLocation.startsWith('/admins'),
+                  ),
                 _NavItem(
                   icon: LucideIcons.settings,
                   label: 'Settings',
@@ -61,6 +72,10 @@ class AppSidebar extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          _LogoutButton(
+            collapsed: collapsed,
+            onLogout: () => ref.read(authProvider.notifier).logout(),
           ),
           if (onToggle != null)
             _CollapseButton(collapsed: collapsed, onToggle: onToggle!),
@@ -212,6 +227,55 @@ class _NavItem extends StatelessWidget {
     }
 
     return item;
+  }
+}
+
+class _LogoutButton extends StatelessWidget {
+  final bool collapsed;
+  final VoidCallback onLogout;
+
+  const _LogoutButton({required this.collapsed, required this.onLogout});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ShadTheme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colorScheme.border)),
+      ),
+      child: ShadTooltip(
+        builder: (_) => const Text('Sign Out'),
+        child: ShadButton.ghost(
+          key: const ValueKey('sidebar-logout-button'),
+          onPressed: onLogout,
+          size: ShadButtonSize.sm,
+          child: Row(
+            mainAxisAlignment: collapsed
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            children: [
+              Icon(
+                LucideIcons.logOut,
+                size: 16,
+                color: colorScheme.mutedForeground,
+              ),
+              if (!collapsed) ...[
+                const SizedBox(width: 8),
+                Text(
+                  'Sign Out',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colorScheme.mutedForeground,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

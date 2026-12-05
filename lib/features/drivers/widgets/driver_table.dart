@@ -39,6 +39,21 @@ class DriverTable extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (constraints.maxWidth < 680) {
+          return Column(
+            children: drivers
+                .map(
+                  (driver) => _DriverMobileCard(
+                    driver: driver,
+                    onView: onViewTap,
+                    onEdit: onEditTap,
+                    onDelete: onDeleteTap,
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
@@ -262,6 +277,167 @@ class DriverTable extends StatelessWidget {
             ? FontWeight.w600
             : FontWeight.w400,
         color: textColor,
+      ),
+    );
+  }
+}
+
+class _DriverMobileCard extends StatelessWidget {
+  final Driver driver;
+  final ValueChanged<Driver>? onView;
+  final ValueChanged<Driver>? onEdit;
+  final ValueChanged<Driver>? onDelete;
+
+  const _DriverMobileCard({
+    required this.driver,
+    this.onView,
+    this.onEdit,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ShadTheme.of(context).colorScheme;
+    final expiry = driver.licenseExpiryDate;
+    final expiryLabel = expiry == null
+        ? 'No expiry date'
+        : 'Expires ${DateFormat('MMM d, yyyy').format(expiry)}';
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      decoration: BoxDecoration(
+        color: colorScheme.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colorScheme.border),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onView == null ? null : () => onView!(driver),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        driver.name,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: colorScheme.foreground,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    DriverStatusBadge(status: driver.status),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _DriverDetailLine(icon: LucideIcons.phone, text: driver.phone),
+                if (driver.email != null && driver.email!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  _DriverDetailLine(
+                    icon: LucideIcons.mail,
+                    text: driver.email!,
+                  ),
+                ],
+                const SizedBox(height: 6),
+                _DriverDetailLine(
+                  icon: LucideIcons.idCard,
+                  text: '${driver.licenseNumber.toUpperCase()} · $expiryLabel',
+                ),
+                const SizedBox(height: 8),
+                const Divider(height: 1),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _DriverActionButton(
+                        label: 'View driver details',
+                        icon: LucideIcons.eye,
+                        onPressed: onView == null
+                            ? null
+                            : () => onView!(driver),
+                      ),
+                      _DriverActionButton(
+                        label: 'Edit driver',
+                        icon: LucideIcons.pencil,
+                        onPressed: onEdit == null
+                            ? null
+                            : () => onEdit!(driver),
+                      ),
+                      _DriverActionButton(
+                        label: 'Delete driver',
+                        icon: LucideIcons.trash2,
+                        color: colorScheme.destructive,
+                        onPressed: onDelete == null
+                            ? null
+                            : () => onDelete!(driver),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DriverDetailLine extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _DriverDetailLine({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ShadTheme.of(context).colorScheme;
+    return Row(
+      children: [
+        Icon(icon, size: 13, color: colorScheme.mutedForeground),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 12, color: colorScheme.mutedForeground),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DriverActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color? color;
+  final VoidCallback? onPressed;
+
+  const _DriverActionButton({
+    required this.label,
+    required this.icon,
+    this.color,
+    this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ShadTooltip(
+      builder: (_) => Text(label),
+      child: ShadButton.ghost(
+        size: ShadButtonSize.sm,
+        onPressed: onPressed,
+        child: Icon(icon, size: 16, color: color),
       ),
     );
   }

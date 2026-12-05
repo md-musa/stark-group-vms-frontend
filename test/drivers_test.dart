@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/config/app_config.dart';
 import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/core/network/api_exception.dart';
+import 'package:frontend/features/auth/models/auth_role.dart';
+import 'package:frontend/features/auth/models/auth_user.dart';
+import 'package:frontend/features/auth/providers/auth_providers.dart';
 import 'package:frontend/features/drivers/models/create_driver_request.dart';
 import 'package:frontend/features/drivers/models/driver.dart';
 import 'package:frontend/features/drivers/models/driver_query_params.dart';
@@ -393,6 +396,20 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              authProvider.overrideWith(
+                (ref) => AuthNotifier.seeded(
+                  ref.watch(authRepositoryProvider),
+                  ref.watch(authTokenStoreProvider),
+                  const AuthState.authenticated(
+                    AuthUser(
+                      id: 1,
+                      email: 'test@fleetora.local',
+                      role: AuthRole.admin,
+                      enabled: true,
+                    ),
+                  ),
+                ),
+              ),
               vehicleRepositoryProvider.overrideWithValue(
                 _StubVehicleRepository(),
               ),
@@ -433,6 +450,20 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              authProvider.overrideWith(
+                (ref) => AuthNotifier.seeded(
+                  ref.watch(authRepositoryProvider),
+                  ref.watch(authTokenStoreProvider),
+                  const AuthState.authenticated(
+                    AuthUser(
+                      id: 1,
+                      email: 'test@fleetora.local',
+                      role: AuthRole.admin,
+                      enabled: true,
+                    ),
+                  ),
+                ),
+              ),
               vehicleRepositoryProvider.overrideWithValue(
                 _StubVehicleRepository(),
               ),
@@ -499,6 +530,20 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            authProvider.overrideWith(
+              (ref) => AuthNotifier.seeded(
+                ref.watch(authRepositoryProvider),
+                ref.watch(authTokenStoreProvider),
+                const AuthState.authenticated(
+                  AuthUser(
+                    id: 1,
+                    email: 'test@fleetora.local',
+                    role: AuthRole.admin,
+                    enabled: true,
+                  ),
+                ),
+              ),
+            ),
             vehicleRepositoryProvider.overrideWithValue(
               _StubVehicleRepository(),
             ),
@@ -539,6 +584,20 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              authProvider.overrideWith(
+                (ref) => AuthNotifier.seeded(
+                  ref.watch(authRepositoryProvider),
+                  ref.watch(authTokenStoreProvider),
+                  const AuthState.authenticated(
+                    AuthUser(
+                      id: 1,
+                      email: 'test@fleetora.local',
+                      role: AuthRole.admin,
+                      enabled: true,
+                    ),
+                  ),
+                ),
+              ),
               vehicleRepositoryProvider.overrideWithValue(
                 _StubVehicleRepository(),
               ),

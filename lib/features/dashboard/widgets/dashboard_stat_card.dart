@@ -130,20 +130,16 @@ class DashboardStatsGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
-        final int columns;
-        if (maxWidth < 520) {
-          columns = 1;
-        } else if (maxWidth < 960) {
-          columns = 2;
-        } else {
-          columns = desktopColumns.clamp(1, children.length);
-        }
+        const minCardWidth = 176.0;
+        final fitColumns = ((maxWidth + spacing) / (minCardWidth + spacing))
+            .floor();
+        final columns = fitColumns.clamp(
+          1,
+          desktopColumns.clamp(1, children.length),
+        );
 
-        final itemWidth =
-            ((maxWidth - (spacing * (columns - 1))) / columns).clamp(
-              0.0,
-              maxWidth,
-            );
+        final itemWidth = ((maxWidth - (spacing * (columns - 1))) / columns)
+            .clamp(0.0, maxWidth);
 
         return Wrap(
           spacing: spacing,

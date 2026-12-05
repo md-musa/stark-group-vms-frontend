@@ -40,6 +40,21 @@ class VehicleTable extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        if (constraints.maxWidth < 680) {
+          return Column(
+            children: vehicles
+                .map(
+                  (vehicle) => _VehicleMobileCard(
+                    vehicle: vehicle,
+                    onView: onActionTap,
+                    onEdit: onEditTap,
+                    onDelete: onDeleteTap,
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
@@ -299,5 +314,178 @@ class VehicleTable extends StatelessWidget {
       VehicleType.pickup => LucideIcons.truck,
       VehicleType.motorcycle => LucideIcons.bike,
     };
+  }
+}
+
+class _VehicleMobileCard extends StatelessWidget {
+  final Vehicle vehicle;
+  final ValueChanged<Vehicle>? onView;
+  final ValueChanged<Vehicle>? onEdit;
+  final ValueChanged<Vehicle>? onDelete;
+
+  const _VehicleMobileCard({
+    required this.vehicle,
+    this.onView,
+    this.onEdit,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ShadTheme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      decoration: BoxDecoration(
+        color: colorScheme.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colorScheme.border),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onView == null ? null : () => onView!(vehicle),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        vehicle.vehicleNumber,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'monospace',
+                          color: colorScheme.foreground,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    VehicleStatusBadge(status: vehicle.status),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${vehicle.brandModel} · ${vehicle.vehicleType.label}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.mutedForeground,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _VehicleDetailChip(
+                      label: 'Driver',
+                      value: vehicle.driverName ?? 'Unassigned',
+                    ),
+                    _VehicleDetailChip(
+                      label: 'Fuel',
+                      value: vehicle.fuelType.label,
+                    ),
+                    if (vehicle.manufacturingYear != null)
+                      _VehicleDetailChip(
+                        label: 'Year',
+                        value: '${vehicle.manufacturingYear}',
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Divider(height: 1),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _VehicleActionButton(
+                        label: 'View details',
+                        icon: LucideIcons.eye,
+                        onPressed: onView == null
+                            ? null
+                            : () => onView!(vehicle),
+                      ),
+                      _VehicleActionButton(
+                        label: 'Edit vehicle',
+                        icon: LucideIcons.pencil,
+                        onPressed: onEdit == null
+                            ? null
+                            : () => onEdit!(vehicle),
+                      ),
+                      _VehicleActionButton(
+                        label: 'Delete vehicle',
+                        icon: LucideIcons.trash2,
+                        color: colorScheme.destructive,
+                        onPressed: onDelete == null
+                            ? null
+                            : () => onDelete!(vehicle),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VehicleDetailChip extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _VehicleDetailChip({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ShadTheme.of(context).colorScheme;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 220),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: colorScheme.secondary,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        '$label · $value',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 11, color: colorScheme.foreground),
+      ),
+    );
+  }
+}
+
+class _VehicleActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color? color;
+  final VoidCallback? onPressed;
+
+  const _VehicleActionButton({
+    required this.label,
+    required this.icon,
+    this.color,
+    this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ShadTooltip(
+      builder: (_) => Text(label),
+      child: ShadButton.ghost(
+        size: ShadButtonSize.sm,
+        onPressed: onPressed,
+        child: Icon(icon, size: 16, color: color),
+      ),
+    );
   }
 }
