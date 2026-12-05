@@ -60,6 +60,7 @@ class VehicleTable extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: constraints.maxWidth),
             child: DataTable(
+              showCheckboxColumn: false,
               headingRowColor: WidgetStateProperty.all(
                 colorScheme.muted.withAlpha(80),
               ),
@@ -143,6 +144,20 @@ class VehicleTable extends StatelessWidget {
     final colorScheme = ShadTheme.of(context).colorScheme;
 
     return DataRow(
+      onSelectChanged: onActionTap == null
+          ? null
+          : (_) => onActionTap!(vehicle),
+      mouseCursor: WidgetStateProperty.all(
+        onActionTap == null
+            ? SystemMouseCursors.basic
+            : SystemMouseCursors.click,
+      ),
+      color: WidgetStateProperty.resolveWith((states) {
+        if (onActionTap != null && states.contains(WidgetState.hovered)) {
+          return colorScheme.accent.withAlpha(100);
+        }
+        return null;
+      }),
       cells: [
         DataCell(
           Row(

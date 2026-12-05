@@ -59,6 +59,7 @@ class DriverTable extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: constraints.maxWidth),
             child: DataTable(
+              showCheckboxColumn: false,
               headingRowColor: WidgetStateProperty.all(
                 colorScheme.muted.withAlpha(80),
               ),
@@ -137,6 +138,16 @@ class DriverTable extends StatelessWidget {
     final dateFormat = DateFormat('MMM d, yyyy');
 
     return DataRow(
+      onSelectChanged: onViewTap == null ? null : (_) => onViewTap!(driver),
+      mouseCursor: WidgetStateProperty.all(
+        onViewTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
+      ),
+      color: WidgetStateProperty.resolveWith((states) {
+        if (onViewTap != null && states.contains(WidgetState.hovered)) {
+          return colorScheme.accent.withAlpha(100);
+        }
+        return null;
+      }),
       cells: [
         DataCell(
           Row(

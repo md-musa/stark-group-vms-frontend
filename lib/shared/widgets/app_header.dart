@@ -15,10 +15,7 @@ class AppHeader extends ConsumerWidget {
     final routerState = GoRouterState.of(context);
     final pageTitle = _pageTitleFromLocation(routerState.uri.toString());
     final user = ref.watch(authProvider).user;
-
-    final initials = user != null && user.email.isNotEmpty
-        ? user.email.substring(0, user.email.length >= 2 ? 2 : 1).toUpperCase()
-        : 'FL';
+    final showUserRole = context.breakpoint >= ShadBreakpointLG(1024);
 
     return Container(
       height: 64,
@@ -52,67 +49,60 @@ class AppHeader extends ConsumerWidget {
             ),
           ),
           const Spacer(),
-          if (user != null) ...[
-            if (context.breakpoint >= ShadBreakpointLG(1024))
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      user.email,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.foreground,
-                      ),
+          if (user != null)
+            ShadTooltip(
+              builder: (_) => Text('${user.email} (${user.role.label})'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondary,
+                      shape: BoxShape.circle,
                     ),
-                    Text(
-                      user.role.label,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: colorScheme.mutedForeground,
-                      ),
+                    child: Icon(
+                      LucideIcons.userRound,
+                      size: 17,
+                      color: colorScheme.foreground,
                     ),
-                  ],
-                ),
-              ),
-          ],
-          ShadTooltip(
-            builder: (_) => Text(
-              user != null ? '${user.email} (${user.role.label})' : 'Account',
-            ),
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: colorScheme.secondary,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  initials,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.foreground,
-                    letterSpacing: 0.5,
                   ),
-                ),
+                  const SizedBox(width: 9),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: showUserRole ? 210 : 126,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          user.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.foreground,
+                          ),
+                        ),
+                        if (showUserRole)
+                          Text(
+                            user.role.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: colorScheme.mutedForeground,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(width: 6),
-          ShadTooltip(
-            builder: (_) => const Text('Sign Out'),
-            child: ShadButton.ghost(
-              key: const ValueKey('header-logout-button'),
-              size: ShadButtonSize.sm,
-              onPressed: () => ref.read(authProvider.notifier).logout(),
-              child: const Icon(LucideIcons.logOut, size: 16),
-            ),
-          ),
         ],
       ),
     );

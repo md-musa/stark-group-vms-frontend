@@ -469,7 +469,11 @@ void main() {
           expect(find.text('DM-GA-11-2041'), findsOneWidget);
 
           // Logout revokes token on backend and redirects to /login
-          await tester.tap(find.byKey(const ValueKey('header-logout-button')));
+          expect(
+            find.byKey(const ValueKey('header-logout-button')),
+            findsNothing,
+          );
+          await tester.tap(find.text('Sign Out'));
           await tester.pumpAndSettle();
 
           expect(fakeRepo.logoutCalls, 1);

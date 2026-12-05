@@ -426,8 +426,7 @@ void main() {
         expect(find.text('Rafiqul Islam'), findsOneWidget);
         expect(find.text('DL-2024-98123'), findsOneWidget);
 
-        await tester.ensureVisible(find.byIcon(LucideIcons.eye).first);
-        await tester.tap(find.byIcon(LucideIcons.eye).first);
+        await tester.tap(find.text('Rafiqul Islam').first);
         await tester.pumpAndSettle();
 
         expect(find.text('Contact Information'), findsOneWidget);

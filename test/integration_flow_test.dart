@@ -24,6 +24,7 @@ import 'package:frontend/features/maintenance/models/maintenance_query_params.da
 import 'package:frontend/features/maintenance/models/maintenance_record.dart';
 import 'package:frontend/features/maintenance/repositories/maintenance_repository.dart';
 import 'package:frontend/features/vehicles/models/assign_driver_request.dart';
+import 'package:frontend/features/vehicles/models/create_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/driver_summary.dart';
 import 'package:frontend/features/vehicles/models/update_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/update_vehicle_status_request.dart';
@@ -90,6 +91,7 @@ class _InMemoryFleetBackend {
 
   bool rejectAssignment = false;
   bool failStatusUpdate = false;
+  int createVehicleCalls = 0;
 }
 
 class _FakeVehicleRepo extends Fake implements VehicleRepository {
@@ -114,6 +116,26 @@ class _FakeVehicleRepo extends Fake implements VehicleRepository {
 
   @override
   Future<Vehicle> getVehicleById(int id) async => db.vehicle;
+
+  @override
+  Future<Vehicle> createVehicle(CreateVehicleRequest request) async {
+    db.createVehicleCalls++;
+    db.vehicle = Vehicle(
+      id: 2,
+      vehicleNumber: request.vehicleNumber,
+      vehicleType: request.vehicleType,
+      brand: request.brand,
+      model: request.model,
+      manufacturingYear: request.manufacturingYear,
+      color: request.color,
+      fuelType: request.fuelType,
+      seatingCapacity: request.seatingCapacity,
+      driverName: request.driverName,
+      driverPhone: request.driverPhone,
+      status: VehicleStatus.active,
+    );
+    return db.vehicle;
+  }
 
   @override
   Future<Vehicle> updateVehicle(int id, UpdateVehicleRequest request) async {
@@ -385,6 +407,72 @@ List<Override> _overridesFor(_InMemoryFleetBackend db) {
 void main() {
   group('Phase 7 integration flows', () {
     testWidgets(
+      'creates a vehicle with a dynamically selected driver and retries assignment without duplicating the vehicle',
+      (tester) async {
+        tester.view.physicalSize = const Size(1440, 1100);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final db = _InMemoryFleetBackend()..rejectAssignment = true;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: _overridesFor(db),
+            child: const FleetoraApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Add Vehicle').last);
+        await tester.pumpAndSettle();
+        final fields = find.byType(EditableText);
+        await tester.enterText(fields.at(0), 'DM-GA-22-2002');
+        await tester.enterText(fields.at(1), 'Toyota');
+        await tester.enterText(fields.at(2), 'Prius');
+
+        await tester.tap(find.text('Select vehicle type'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Car').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Select fuel type'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Octane').last);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('No driver assigned'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Rafiqul Islam').last);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Save Vehicle'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Vehicle created, but driver assignment failed'),
+          findsOneWidget,
+        );
+        expect(db.createVehicleCalls, 1);
+
+        db.rejectAssignment = false;
+        await tester.tap(find.text('Save Vehicle'));
+        await tester.pumpAndSettle();
+
+        expect(db.createVehicleCalls, 1);
+        expect(db.vehicle.driver?.id, 10);
+        expect(find.text('DM-GA-22-2002'), findsOneWidget);
+
+        await tester.tap(find.byIcon(LucideIcons.pencil).first);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Rafiqul Islam · +880 1712-345678'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Remove assignment'));
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
+        expect(db.vehicle.driver, isNull);
+      },
+    );
+
+    testWidgets(
       'updates vehicle status and assigns/unassigns driver across VehicleDetail, Vehicles, and Dashboard',
       (tester) async {
         tester.view.physicalSize = const Size(1440, 1100);
@@ -401,9 +489,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Navigate to Vehicle Details
-        await tester.ensureVisible(find.byIcon(LucideIcons.eye).first);
-        await tester.tap(find.byIcon(LucideIcons.eye).first);
+        // Row actions stay independent from the row-level navigation target.
+        await tester.ensureVisible(find.byIcon(LucideIcons.pencil).first);
+        await tester.tap(find.byIcon(LucideIcons.pencil).first);
+        await tester.pumpAndSettle();
+        expect(find.text('Save Changes'), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        // Clicking the vehicle row opens its details.
+        await tester.tap(find.text('DM-GA-11-2041').first);
         await tester.pumpAndSettle();
 
         expect(find.text('Vehicle Documents'), findsOneWidget);

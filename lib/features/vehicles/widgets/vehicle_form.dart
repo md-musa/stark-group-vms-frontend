@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:frontend/core/network/api_exception.dart';
 import 'package:frontend/features/dashboard/providers/dashboard_providers.dart';
+import 'package:frontend/features/drivers/models/driver.dart';
+import 'package:frontend/features/drivers/providers/driver_providers.dart';
+import 'package:frontend/features/vehicles/models/assign_driver_request.dart';
 import 'package:frontend/features/vehicles/models/create_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/update_vehicle_request.dart';
 import 'package:frontend/features/vehicles/models/vehicle.dart';
@@ -45,6 +48,8 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
 
   VehicleType? _selectedType;
   FuelType? _selectedFuel;
+  int? _selectedDriverId;
+  Vehicle? _pendingCreatedVehicle;
 
   bool _isSubmitting = false;
   String? _globalError;
@@ -74,10 +79,15 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
     _seatingController = TextEditingController(
       text: v?.seatingCapacity != null ? '${v!.seatingCapacity}' : '',
     );
-    _driverNameController = TextEditingController(text: v?.driverName ?? '');
-    _driverPhoneController = TextEditingController(text: v?.driverPhone ?? '');
+    _driverNameController = TextEditingController(
+      text: v?.driver == null ? v?.driverName ?? '' : '',
+    );
+    _driverPhoneController = TextEditingController(
+      text: v?.driver == null ? v?.driverPhone ?? '' : '',
+    );
     _selectedType = v?.vehicleType;
     _selectedFuel = v?.fuelType;
+    _selectedDriverId = v?.driver?.id;
   }
 
   @override
@@ -195,6 +205,7 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
       Vehicle result;
 
       if (widget.isEditing) {
+        final initialVehicle = widget.initialVehicle!;
         final request = UpdateVehicleRequest(
           vehicleNumber: _vehicleNumberController.text.trim(),
           vehicleType: _selectedType!,
@@ -210,18 +221,29 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
           seatingCapacity: seatingText.isNotEmpty
               ? int.tryParse(seatingText)
               : null,
-          driverName: _driverNameController.text.trim().isNotEmpty
-              ? _driverNameController.text.trim()
+          driverName: initialVehicle.driver == null && _selectedDriverId == null
+              ? (_driverNameController.text.trim().isNotEmpty
+                    ? _driverNameController.text.trim()
+                    : initialVehicle.driverName)
               : null,
-          driverPhone: _driverPhoneController.text.trim().isNotEmpty
-              ? _driverPhoneController.text.trim()
+          driverPhone:
+              initialVehicle.driver == null && _selectedDriverId == null
+              ? (_driverPhoneController.text.trim().isNotEmpty
+                    ? _driverPhoneController.text.trim()
+                    : initialVehicle.driverPhone)
               : null,
         );
 
-        result = await repository.updateVehicle(
-          widget.initialVehicle!.id,
-          request,
-        );
+        result = await repository.updateVehicle(initialVehicle.id, request);
+
+        if (_selectedDriverId != initialVehicle.driver?.id) {
+          result = _selectedDriverId == null
+              ? await repository.unassignDriver(result.id)
+              : await repository.assignDriver(
+                  result.id,
+                  AssignDriverRequest(driverId: _selectedDriverId!),
+                );
+        }
 
         ref.invalidate(vehicleListProvider);
         ref.invalidate(vehicleDetailProvider(result.id));
@@ -239,30 +261,56 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
           widget.onSuccess?.call(result);
         }
       } else {
-        final request = CreateVehicleRequest(
-          vehicleNumber: _vehicleNumberController.text.trim(),
-          vehicleType: _selectedType!,
-          brand: _brandController.text.trim(),
-          model: _modelController.text.trim(),
-          manufacturingYear: yearText.isNotEmpty
-              ? int.tryParse(yearText)
-              : null,
-          color: _colorController.text.trim().isNotEmpty
-              ? _colorController.text.trim()
-              : null,
-          fuelType: _selectedFuel!,
-          seatingCapacity: seatingText.isNotEmpty
-              ? int.tryParse(seatingText)
-              : null,
-          driverName: _driverNameController.text.trim().isNotEmpty
-              ? _driverNameController.text.trim()
-              : null,
-          driverPhone: _driverPhoneController.text.trim().isNotEmpty
-              ? _driverPhoneController.text.trim()
-              : null,
-        );
+        final pendingVehicle = _pendingCreatedVehicle;
+        if (pendingVehicle != null) {
+          result = _selectedDriverId == null
+              ? pendingVehicle
+              : await repository.assignDriver(
+                  pendingVehicle.id,
+                  AssignDriverRequest(driverId: _selectedDriverId!),
+                );
+          _pendingCreatedVehicle = null;
+        } else {
+          final request = CreateVehicleRequest(
+            vehicleNumber: _vehicleNumberController.text.trim(),
+            vehicleType: _selectedType!,
+            brand: _brandController.text.trim(),
+            model: _modelController.text.trim(),
+            manufacturingYear: yearText.isNotEmpty
+                ? int.tryParse(yearText)
+                : null,
+            color: _colorController.text.trim().isNotEmpty
+                ? _colorController.text.trim()
+                : null,
+            fuelType: _selectedFuel!,
+            seatingCapacity: seatingText.isNotEmpty
+                ? int.tryParse(seatingText)
+                : null,
+            driverName:
+                _selectedDriverId == null &&
+                    _driverNameController.text.trim().isNotEmpty
+                ? _driverNameController.text.trim()
+                : null,
+            driverPhone:
+                _selectedDriverId == null &&
+                    _driverPhoneController.text.trim().isNotEmpty
+                ? _driverPhoneController.text.trim()
+                : null,
+          );
 
-        result = await repository.createVehicle(request);
+          result = await repository.createVehicle(request);
+          ref.invalidate(vehicleListProvider);
+          ref.invalidate(dashboardSummaryProvider);
+
+          if (_selectedDriverId != null) {
+            _pendingCreatedVehicle = result;
+            result = await repository.assignDriver(
+              result.id,
+              AssignDriverRequest(driverId: _selectedDriverId!),
+            );
+            _pendingCreatedVehicle = null;
+          }
+        }
 
         ref.invalidate(vehicleListProvider);
         ref.invalidate(dashboardSummaryProvider);
@@ -284,7 +332,10 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
       setState(() {
         _isSubmitting = false;
 
-        if (e.statusCode == 409) {
+        if (_pendingCreatedVehicle != null) {
+          _globalError =
+              'Vehicle created, but driver assignment failed: ${e.message}';
+        } else if (e.statusCode == 409) {
           final number = _vehicleNumberController.text.trim();
           _vehicleNumberError =
               'A vehicle with number "$number" already exists.';
@@ -307,7 +358,9 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _globalError = 'An unexpected error occurred. Please try again.';
+        _globalError = _pendingCreatedVehicle != null
+            ? 'Vehicle created, but driver assignment failed. Please try again.'
+            : 'An unexpected error occurred. Please try again.';
       });
     }
   }
@@ -316,6 +369,7 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
   Widget build(BuildContext context) {
     final colorScheme = ShadTheme.of(context).colorScheme;
     final breakpoint = context.breakpoint;
+    final activeDriversAsync = ref.watch(activeDriversProvider);
     final isDesktop = !widget.isDialog
         ? breakpoint >= ShadBreakpointLG(1024)
         : MediaQuery.sizeOf(context).width >= 600;
@@ -478,13 +532,46 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
           const SizedBox(height: 28),
           _buildSectionTitle('Driver Assignment (Optional)'),
           const SizedBox(height: 16),
+          _buildInputItem(
+            label: 'Link Existing Driver',
+            child: activeDriversAsync.when(
+              loading: () => const LinearProgressIndicator(minHeight: 2),
+              error: (error, _) => Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Could not load drivers: $error',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorScheme.destructive,
+                      ),
+                    ),
+                  ),
+                  ShadButton.ghost(
+                    size: ShadButtonSize.sm,
+                    onPressed: () => ref.invalidate(activeDriversProvider),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+              data: (drivers) =>
+                  _buildDriverAssignmentSelector(context, drivers),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Legacy contact (not linked; ignored when an existing driver is selected)',
+            style: TextStyle(fontSize: 11, color: colorScheme.mutedForeground),
+          ),
+          const SizedBox(height: 8),
           _buildTwoColumnRow(
             isDesktop: isDesktop,
             first: _buildInputItem(
               label: 'Driver Name',
               child: ShadInput(
                 controller: _driverNameController,
-                placeholder: const Text('e.g. Rafiqul Islam'),
+                placeholder: const Text('Unlinked driver name'),
+                onChanged: (_) => setState(() {}),
               ),
             ),
             second: _buildInputItem(
@@ -506,6 +593,96 @@ class _VehicleFormState extends ConsumerState<VehicleForm> {
           _buildBottomActionBar(colorScheme),
         ],
       ),
+    );
+  }
+
+  Widget _buildDriverAssignmentSelector(
+    BuildContext context,
+    List<Driver> drivers,
+  ) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final currentDriver = widget.initialVehicle?.driver;
+    final hasCurrentOption =
+        currentDriver != null &&
+        !drivers.any((driver) => driver.id == currentDriver.id);
+    final hasOptions = drivers.isNotEmpty || hasCurrentOption;
+
+    final selector = hasOptions
+        ? ShadSelect<int>(
+            key: ValueKey(
+              'vehicle-driver-${_selectedDriverId ?? 'none'}-${drivers.length}',
+            ),
+            initialValue: _selectedDriverId,
+            placeholder: const Text('No driver assigned'),
+            selectedOptionBuilder: (context, value) {
+              final selected = drivers.where((driver) => driver.id == value);
+              if (selected.isNotEmpty) {
+                return Text(
+                  '${selected.first.name} · ${selected.first.phone}',
+                  overflow: TextOverflow.ellipsis,
+                );
+              }
+              if (currentDriver?.id == value) {
+                return Text(
+                  '${currentDriver!.name} · Current assignment',
+                  overflow: TextOverflow.ellipsis,
+                );
+              }
+              return const Text('No driver assigned');
+            },
+            onChanged: (driverId) => setState(() {
+              _selectedDriverId = driverId;
+              _globalError = null;
+            }),
+            options: [
+              if (hasCurrentOption)
+                ShadOption<int>(
+                  value: currentDriver.id,
+                  child: Text(
+                    '${currentDriver.name} · Current assignment (${currentDriver.status})',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ...drivers.map(
+                (driver) => ShadOption<int>(
+                  value: driver.id,
+                  child: Text(
+                    '${driver.name} · ${driver.phone}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ],
+          )
+        : Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.muted.withAlpha(60),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: colors.border),
+            ),
+            child: Text(
+              'No active drivers available. Add or activate a driver first.',
+              style: TextStyle(fontSize: 12, color: colors.mutedForeground),
+            ),
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        selector,
+        if (_selectedDriverId != null) ...[
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: ShadButton.ghost(
+              size: ShadButtonSize.sm,
+              onPressed: () => setState(() => _selectedDriverId = null),
+              child: const Text('Remove assignment'),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
